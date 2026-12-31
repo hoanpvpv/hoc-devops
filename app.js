@@ -30,10 +30,7 @@ function md(src, id) {
     else if (s.startsWith('## ')) { o.push(`<h2>${inl(s.slice(3))}</h2>`); i++; }
     else if (s.startsWith('>> ')) { const r = take(x => x.startsWith('>> ')).map(x => x.slice(3)), all = r.join(' ');
       o.push(`<aside class="story"><div class="f">${/Minh/.test(all) ? HINH.mat('m') : ''}${/Thảo/.test(all) ? HINH.mat('t') : ''}</div>${r.map(x => `<p>${inl(x)}</p>`).join('')}</aside>`); }
-    else if (s.startsWith('^^ ')) { const r = take(x => x.startsWith('^^ ')).map(x => x.slice(3).split(' | ')), brk = take(x => x.startsWith('^! ')).map(x => x.slice(3));
-      o.push(`<div class="vv"><dl>${r.map((c, k) => `<dt class="${k ? '' : 'h'}">${inl(c[0])}</dt><dd class="${k ? '' : 'h'}">${inl(c[1])}</dd>`).join('')}</dl>${brk.map(x => `<p class="brk"><b>Chỗ ví von hết đúng.</b> ${inl(x)}</p>`).join('')}</div>`); }
-    else if (s.startsWith('^! ')) { o.push(`<p class="brk"><b>Chỗ ví von hết đúng.</b> ${inl(s.slice(3))}</p>`); i++; }
-    else if (s.startsWith('?? ')) { const [q, x] = s.slice(3).split(' || '); o.push(`<details class="noi"><summary><b>Dừng lại, tự nói thành lời</b><span>${inl(q)}</span><i>Nói xong rồi, xem gợi ý</i></summary><p>${inl(x)}</p></details>`); i++; }
+    else if (s.startsWith('?? ')) { const [q, x] = s.slice(3).split(' || '); o.push(`<details class="noi"><summary><b>Dừng lại và thử tự giải thích</b><span>${inl(q)}</span><i>Xem câu trả lời gợi ý</i></summary><p>${inl(x)}</p></details>`); i++; }
     else if (s.startsWith('~> ')) { o.push(`<ol class="flow">${s.slice(3).split(' | ').map(x => `<li><span>${inl(x)}</span></li>`).join('')}</ol>`); i++; }
     else if (s.startsWith('| ')) { const r = take(x => x.startsWith('| ')).map(x => x.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim()));
       o.push(`<div class="scroll"><table><thead><tr>${r[0].map(c => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${r.slice(1).map(x => `<tr>${x.map(c => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); }
@@ -68,42 +65,43 @@ function drawMap() {
   $('#prev').disabled = !step; $('#next').textContent = step === steps.length - 1 ? 'Xem lại' : 'Bước tiếp';
 }
 const STAGES = [
-  ['Một máy chủ', 'Quán đầu tiên', 'Cứu được một dịch vụ chết, đóng gói ứng dụng vào container, và có bản backup đã khôi phục thử.'],
-  ['Nối các máy', 'Con phố và biển số nhà', 'Kể được một cú nhấp chuột đi qua những đâu, và lần ra nó đứt ở chặng nào.'],
-  ['Không được sập', 'Hai người gác một tấm biển', 'Rút dây một máy mà khách không hay biết, và dựng lại cả cụm bằng một lệnh.', 'Dự án 2: cụm HA với Keepalived và Ansible'],
-  ['Lên mây', 'Thuê bếp theo giờ', 'Đưa một ứng dụng lên AWS, deploy tự động, và quay lại bản cũ bằng một lệnh.', 'Dự án 1: FamilyMeal'],
-  ['Trông coi', 'Tháp chuông', 'Biết có chuyện trước khi khách gọi, và biết phải làm gì trong 15 phút đầu.', 'Dự án 3: giám sát, cảnh báo và AI'],
-  ['Mở rộng', 'Mở thêm chi nhánh', 'Nói chuyện được về Kubernetes và Windows Server, đúng với mức bạn đã làm.']
+  ['Một máy chủ', 'Linux, máy ảo, Docker và backup', 'Tìm ra vì sao một dịch vụ dừng, đóng gói ứng dụng vào container, và có một bản backup đã khôi phục thử.'],
+  ['Nối các máy', 'Mạng, subnet, firewall và TLS', 'Kể được một yêu cầu đi qua những chặng nào, và tìm ra nó dừng lại ở chặng nào.'],
+  ['Không được sập', 'Load balancer, dự phòng và Ansible', 'Tắt một máy mà khách vẫn truy cập được, và dựng lại cả cụm bằng một lệnh.', 'Dự án 2: cụm HA với Keepalived và Ansible'],
+  ['Lên cloud', 'Database, AWS và triển khai tự động', 'Đưa một ứng dụng lên AWS, tự động cập nhật phiên bản, và quay lại bản cũ khi cần.', 'Dự án 1: FamilyMeal'],
+  ['Trông coi hệ thống', 'Giám sát, cảnh báo và xử lý sự cố', 'Biết hệ thống có vấn đề trước khi khách báo, và biết cần làm gì trong 15 phút đầu.', 'Dự án 3: giám sát, cảnh báo và AI'],
+  ['Mở rộng', 'Kubernetes và Windows Server', 'Trình bày được về Kubernetes và Windows Server đúng với mức bạn đã làm.']
 ];
+const KT = 8, KT_DAT = 7; // số câu của bài kiểm tra cuối chặng, số câu đúng để coi là vững
 const ofStage = i => L.filter(l => l.stage === i + 1), lit = i => ofStage(i).map(l => !!get('done:' + l.id));
 function plan() {
   const h = +get('hours') || 3, left = L.filter(l => !get('done:' + l.id)).reduce((s, l) => s + l.min, 0) / 60, d = Math.ceil(left / h);
   const end = new Date(); end.setDate(end.getDate() + Math.max(d - 1, 0));
-  $('#plan').innerHTML = left ? `Mỗi ngày ${h} giờ thì bạn đi hết phần chính sau <b>${d} ngày</b>, khoảng ${end.toLocaleDateString('vi-VN', {day: 'numeric', month: 'numeric', year: 'numeric'})}. Phần đào sâu tính riêng.` : 'Cả dãy phố đã sáng đèn. Từ giờ chỉ cần ôn thẻ mỗi ngày và tập phỏng vấn.';
+  $('#plan').innerHTML = left ? `Nếu học ${h} giờ mỗi ngày, bạn sẽ xong phần chính sau <b>${d} ngày</b>, khoảng ${end.toLocaleDateString('vi-VN', {day: 'numeric', month: 'numeric', year: 'numeric'})}. Phần đào sâu không tính trong số này.` : 'Bạn đã học hết các bài. Từ giờ mỗi ngày bạn dành ít phút ôn thẻ và tập trả lời phỏng vấn.';
 }
 function home() {
   const next = L.find(l => !get('done:' + l.id)) || L[0], n = doneN(), due = dueCards().length;
   const labs = L.reduce((s, l) => s + labTotal(l), 0), labsD = L.reduce((s, l) => s + labDone(l), 0), started = STEPS.some(([k]) => stepDone(next, k));
-  V.innerHTML = `<section class="hero"><div class="w"><div class="hd"><h1>Dựng một quán ăn không bao giờ đóng cửa</h1>
-  <p>Đó là việc của người làm DevOps. Bạn sẽ học nó từng căn nhà một, cùng Minh, thực tập sinh tuần thứ hai, và chị Thảo, trưởng ca trực. Mỗi ô cửa sổ là một bài, học xong thì sáng đèn.</p></div>
+  V.innerHTML = `<section class="hero"><div class="w"><div class="hd"><h1>Học DevOps theo từng dòng trong CV</h1>
+  <p>Bạn sẽ đi cùng Minh, một thực tập sinh mới vào nghề, và chị Thảo, người hướng dẫn, qua 22 bài về cách giữ cho một ứng dụng đặt món luôn hoạt động. Mỗi ô cửa sổ dưới đây là một bài, và nó sáng đèn khi bạn học xong bài đó.</p></div>
   <ol class="street">${STAGES.map((s, i) => `<li><a href="#chang-${i + 1}" data-ch="${i + 1}">${HINH.nha(i, lit(i))}<span><b>${s[0]}</b><small>${lit(i).filter(Boolean).length}/${lit(i).length} bài đã sáng</small></span></a></li>`).join('')}</ol></div></section>
-  <div class="w"><section class="today"><div class="a"><h2>Hôm nay học gì?</h2><p>${due ? 'Ôn trước, học sau. Nhớ lại thứ sắp quên là lúc trí nhớ bền lên nhiều nhất.' : n ? 'Không có thẻ nào đến hạn. Đi tiếp thôi.' : 'Bắt đầu từ căn nhà đầu tiên. Bài đầu chưa cần cài gì, chỉ cần đoán thử một câu.'}</p><ol>
-    ${due ? `<li><p><b>Ôn ${due} thẻ đến hạn</b><br><span class="mute">Trộn từ nhiều bài, khoảng ${Math.max(1, Math.round(due / 3))} phút</span></p><a class="btn" href="#on-tap">Ôn ngay</a></li>` : ''}
-    <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 5).map(s => s[1].toLowerCase()).join(', ')}. Đào sâu và phỏng vấn để dành cho lần quay lại. <a href="#cach-hoc">Vì sao lại xếp như vậy?</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
-  <div class="b"><h2>Đèn đã sáng</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
+  <div class="w"><section class="today"><div class="a"><h2>Hôm nay học gì?</h2><p>${due ? 'Bạn nên ôn các thẻ đến hạn trước rồi mới học bài mới, vì nhớ lại đúng lúc sắp quên sẽ giúp nhớ được lâu hơn.' : n ? 'Hôm nay chưa có thẻ nào đến hạn, nên bạn có thể học tiếp bài mới.' : 'Bạn bắt đầu từ bài về Linux. Bước đầu tiên là đoán thử một câu hỏi, nên bạn chưa phải cài đặt gì.'}</p><ol>
+    ${due ? `<li><p><b>Ôn ${due} thẻ đến hạn</b><br><span class="mute">Lấy từ nhiều bài khác nhau, khoảng ${Math.max(1, Math.round(due / 3))} phút</span></p><a class="btn" href="#on-tap">Ôn ngay</a></li>` : ''}
+    <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 5).map(s => s[1].toLowerCase()).join(', ')}. Hai phần đào sâu và phỏng vấn nên để dành cho lần học lại. <a href="#cach-hoc">Xem lý do của thứ tự này</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
+  <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
   <label for="hours">Số giờ học mỗi ngày</label><input type="range" id="hours" min="1" max="8" value="${get('hours') || 3}"><p id="plan"></p></div></section>
-  <h2>Sáu chặng, mỗi chặng một căn nhà</h2><p style="max-width:70ch">Đi lần lượt sẽ dễ nhất, vì chặng sau dùng lại chuyện của chặng trước. Đang vội cho một buổi phỏng vấn thì cứ mở thẳng bài bạn cần.</p>
-  ${STAGES.map((s, i) => `<section class="chang" id="ch-${i + 1}"><div><div class="n">${HINH.nha(i, lit(i))}<div><h3>${s[0]}</h3><p class="mute">${s[1]}</p></div></div><p style="margin-top:16px"><b>Xong chặng này bạn:</b> ${s[2][0].toLowerCase() + s[2].slice(1)}</p></div>
+  <h2>Lộ trình sáu chặng</h2><p style="max-width:70ch">Học lần lượt sẽ dễ theo dõi nhất, vì các bài sau dùng lại những gì đã làm ở chặng trước. Nếu sắp có buổi phỏng vấn, bạn có thể mở thẳng bài mình cần. Cuối mỗi chặng có một bài kiểm tra ngắn trộn câu hỏi của cả chặng.</p>
+  ${STAGES.map((s, i) => `<section class="chang" id="ch-${i + 1}"><div><div class="n">${HINH.nha(i, lit(i))}<div><h3>${s[0]}</h3><p class="mute">${s[1]}</p></div></div><p style="margin-top:16px"><b>Sau chặng này, bạn có thể:</b> ${s[2][0].toLowerCase() + s[2].slice(1)}</p></div>
     <div><ul class="les">${ofStage(i).map(l => { const d = get('done:' + l.id), k = STEPS.filter(([x]) => stepDone(l, x)).length;
-      return `<li><a href="#${l.id}"><i class="den ${d ? 'lit' : ''}"></i><b>${esc(l.name)}</b><small>${esc(l.sub)}</small><span class="t">${d ? 'Đã sáng đèn' : k ? `${k}/${STEPS.length} bước` : l.min + ' phút'}</span></a></li>`; }).join('')}</ul>${s[3] ? `<p class="duan"><b>Tới đây bạn kể được một dự án trong CV.</b> ${s[3]}.</p>` : ''}</div></section>`).join('')}</div>
-  <section class="mapb"><div class="w"><h2>Ba dự án trong CV, nhìn như một hệ thống</h2><p style="max-width:70ch">Chọn một chuyện rồi đi từng bước. Chạm vào ô bất kỳ để mở bài học của nó.</p>
+      return `<li><a href="#${l.id}"><i class="den ${d ? 'lit' : ''}"></i><b>${esc(l.name)}</b><small>${esc(l.sub)}</small><span class="t">${d ? 'Đã học' : k ? `${k}/${STEPS.length} bước` : l.min + ' phút'}</span></a></li>`; }).join('')}</ul><p class="kt"><a class="btn" href="#kiem-tra/${i + 1}">Kiểm tra cuối chặng</a> <span class="mute">${get('kt:' + (i + 1)) === undefined ? KT + ' câu, khoảng 6 phút' : `Lần gần nhất đúng ${get('kt:' + (i + 1))}/${KT}`}</span></p>${s[3] ? `<p class="duan"><b>Học xong chặng này, bạn kể được một dự án trong CV.</b> ${s[3]}.</p>` : ''}</div></section>`).join('')}</div>
+  <section class="mapb"><div class="w"><h2>Ba dự án trong CV liên quan với nhau thế nào</h2><p style="max-width:70ch">Chọn một tình huống rồi bấm qua từng bước để xem yêu cầu đi qua đâu. Bạn cũng có thể chạm vào một ô để mở bài học về thành phần đó.</p>
   <div class="row">${SCENES.map((s, i) => `<button data-scene="${i}">${s[0]}</button>`).join('')}</div>
   <div class="scroll"><svg id="map" viewBox="0 0 1066 420" role="group" aria-label="Sơ đồ hệ thống ba dự án"></svg></div>
   <p id="step" aria-live="polite"></p><div class="row" style="margin-top:12px"><button id="prev">Quay lại</button><button id="next" class="go">Bước tiếp</button><span id="cnt"></span></div></div></section>
-  <div class="w cols"><div><h2>Kỹ năng trong CV</h2><p class="mute">Ô vàng là phần bạn đã học. Bấm vào để mở bài tương ứng.</p><ul class="tags">${L.flatMap(l => l.cv.map(c => `<li><a href="#${l.id}" class="${get('done:' + l.id) ? 'ok' : ''}">${esc(c)}</a></li>`)).join('')}</ul></div>
+  <div class="w cols"><div><h2>Kỹ năng trong CV</h2><p class="mute">Những kỹ năng bạn đã học có nền vàng. Bấm vào một kỹ năng để mở bài tương ứng.</p><ul class="tags">${L.flatMap(l => l.cv.map(c => `<li><a href="#${l.id}" class="${get('done:' + l.id) ? 'ok' : ''}">${esc(c)}</a></li>`)).join('')}</ul></div>
   <div><h2>Tiến độ của bạn</h2><p id="sync">${syncMsg}</p>
-  <details><summary>Chuyển tiến độ sang máy khác</summary><div><p>Sao chép mã ở máy này, dán vào máy kia.</p><button id="exp">Sao chép mã</button><p></p><label for="imp">Mã từ máy khác</label><textarea id="imp" style="min-height:80px"></textarea><p></p><button id="impb">Nhập mã</button><p id="impm" aria-live="polite"></p></div></details>
-  <p class="mute">Minh, chị Thảo và công ty của họ là nhân vật hư cấu. Những sự cố có dẫn nguồn (GitLab, AWS, Cloudflare, Meta) là chuyện thật.</p></div></div>`;
+  <details><summary>Chuyển tiến độ sang máy khác</summary><div><p>Bạn sao chép mã ở máy đang dùng, sau đó mở trang này trên máy kia, dán mã vào ô bên dưới và bấm Nhập mã.</p><button id="exp">Sao chép mã</button><p></p><label for="imp">Mã từ máy khác</label><textarea id="imp" style="min-height:80px"></textarea><p></p><button id="impb">Nhập mã</button><p id="impm" aria-live="polite"></p></div></details>
+  <p class="mute">Minh, chị Thảo và công ty của họ là nhân vật hư cấu. Những sự cố có dẫn nguồn (GitLab, AWS, Cloudflare, Meta) thì có thật.</p></div></div>`;
   drawMap(); plan();
   $$('[data-ch]').forEach(a => a.onclick = e => { e.preventDefault(); $('#ch-' + a.dataset.ch).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); });
   $('#exp').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); $('#impm').textContent = 'Đã sao chép.'; } catch { $('#imp').value = t; $('#imp').select(); $('#impm').textContent = 'Nhấn Ctrl+C để sao chép mã trong ô.'; } };
@@ -120,17 +118,17 @@ function home() {
 const order = q => q.o.map((_, i) => i).sort((a, b) => (q.q.length * (a + 3) * 7) % 11 - (q.q.length * (b + 3) * 7) % 11 || a - b);
 const STEPS = [['doan', 'Đoán thử'], ['xem', 'Xem clip'], ['hieu', 'Hiểu'], ['lam', 'Làm'], ['nho', 'Nhớ lại'], ['sau', 'Đào sâu'], ['pv', 'Phỏng vấn']];
 const stepDone = (l, k) => k === 'xem' ? !!get('clip:' + l.id) : k === 'lam' ? labDone(l) === labTotal(l) : !!get(k + ':' + l.id);
-const vids = l => `<h2>Muốn nghe thêm người khác giảng?</h2><p class="mute">Video của các kênh khác trên YouTube.</p>${l.vid.map(v => `<div class="vid"><p><b>${esc(v.t)}</b><br><span class="mute">${esc(v.c)}, ${v.d}, ${v.l === 'vi' ? 'tiếng Việt' : 'tiếng Anh'}</span></p><div class="row">${EMBED ? `<button data-yt="${v.v}">Xem tại đây</button>` : ''}<a class="btn" href="https://www.youtube.com/watch?v=${v.v}" target="_blank" rel="noopener">Mở YouTube</a></div></div>`).join('')}`;
+const vids = l => `<h2>Video tham khảo thêm</h2><p class="mute">Đây là video của các kênh khác trên YouTube, phù hợp khi bạn muốn nghe thêm một cách giảng khác.</p>${l.vid.map(v => `<div class="vid"><p><b>${esc(v.t)}</b><br><span class="mute">${esc(v.c)}, ${v.d}, ${v.l === 'vi' ? 'tiếng Việt' : 'tiếng Anh'}</span></p><div class="row">${EMBED ? `<button data-yt="${v.v}">Xem tại đây</button>` : ''}<a class="btn" href="https://www.youtube.com/watch?v=${v.v}" target="_blank" rel="noopener">Mở YouTube</a></div></div>`).join('')}`;
 const toc = '<details id="toc"><summary>Trong phần này có gì</summary><div></div></details>';
 const PART = {
-  doan: l => `<h2>Đoán trước đã, chưa cần biết đúng sai</h2><p class="mute">Đoán sai không mất gì. Thử trả lời trước khi học giúp bạn nhớ phần được hỏi tốt hơn.</p><div class="q" data-pre><p>${inl(l.pre.q)}</p>${order(l.pre).map(o => `<button class="opt" data-o="${o}">${inl(l.pre.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`,
-  xem: l => `${C[l.id] ? '<h2>Nghe Minh và chị Thảo kể chuyện</h2><div id="clip"></div>' : ''}${vids(l)}`,
+  doan: l => `<h2>Bạn đoán thử câu này trước khi học</h2><p class="mute">Câu này không tính điểm. Thử trả lời trước, kể cả khi sai, sẽ giúp bạn chú ý và nhớ phần được hỏi tốt hơn.</p><div class="q" data-pre><p>${inl(l.pre.q)}</p>${order(l.pre).map(o => `<button class="opt" data-o="${o}">${inl(l.pre.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`,
+  xem: l => `${C[l.id] ? '<h2>Xem Minh và chị Thảo xử lý tình huống này</h2><div id="clip"></div>' : ''}${vids(l)}`,
   hieu: l => toc + md(l.hieu, l.id),
-  lam: l => `<h2>Tự tay làm</h2><p class="mute">Đọc hiểu mới là nghe người khác kể. Làm hỏng rồi sửa được mới là của mình.</p>${md(l.lam, l.id)}`,
-  nho: l => `<h2>Gấp bài lại, viết ra ba điều bạn còn nhớ</h2><p class="mute">Lục trong đầu ra, đừng mở lại bài. Khó chịu một chút là đúng cách rồi.</p><label for="viet">Ba điều còn nhớ</label><textarea id="viet" placeholder="Viết bằng lời của bạn, sai chính tả cũng được"></textarea>
-    <h2>Giờ thử vài câu</h2><p class="mute">Câu nào sai sẽ quay lại trong phần Ôn thẻ hôm nay, câu đúng thì ngày mai mới quay lại.</p>${l.quiz.map((q, n) => `<div class="q" data-q="${n}"><p>${inl(q.q)}</p>${order(q).map(o => `<button class="opt" data-o="${o}">${inl(q.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`).join('')}`,
-  sau: l => `<p class="mute">Phần này không bắt buộc ở lần học đầu. Quay lại khi bạn đã làm xong lab, hoặc khi sắp phỏng vấn. Khoảng ${l.deep} phút.</p>${toc}${md(l.sau, l.id)}`,
-  pv: l => `<h2>Nếu người phỏng vấn hỏi bạn</h2><p class="mute">Nói thành tiếng câu trả lời của bạn trước, rồi mới mở. Câu trả lời mẫu là để so ý, đừng học thuộc.</p>${l.iq.map(q => `<details><summary>${inl(q.q)}</summary><p>${inl(q.a)}</p></details>`).join('')}<p><a class="btn" href="#phong-van">Tập trả lời có ghi chép</a></p>`
+  lam: l => `<h2>Thực hành</h2><p class="mute">Bạn làm lần lượt từng việc và đánh dấu khi xong. Khi gặp lỗi, hãy ghi lại thông báo lỗi và cách bạn đã sửa, vì đó là phần bạn có thể kể khi phỏng vấn.</p>${md(l.lam, l.id)}`,
+  nho: l => `<h2>Viết ra ba điều bạn còn nhớ từ bài này</h2><p class="mute">Bạn cố nhớ lại mà không mở bài ra xem. Lúc đầu sẽ thấy khó, nhưng chính việc cố nhớ này giúp kiến thức ở lại lâu hơn so với đọc lại.</p><label for="viet">Ba điều còn nhớ</label><textarea id="viet" placeholder="Viết bằng lời của bạn, không cần đúng từng chữ như trong bài"></textarea>
+    <h2>Trả lời vài câu hỏi</h2><p class="mute">Câu nào bạn trả lời sai sẽ xuất hiện lại trong phần Ôn thẻ ngay hôm nay, còn câu đúng thì tới ngày mai.</p>${l.quiz.map((q, n) => `<div class="q" data-q="${n}"><p>${inl(q.q)}</p>${order(q).map(o => `<button class="opt" data-o="${o}">${inl(q.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`).join('')}`,
+  sau: l => `<p class="mute">Phần này dài khoảng ${l.deep} phút và không bắt buộc ở lần học đầu. Bạn nên quay lại đây sau khi đã làm xong lab, hoặc khi chuẩn bị phỏng vấn.</p>${toc}${md(l.sau, l.id)}`,
+  pv: l => `<h2>Câu hỏi phỏng vấn về bài này</h2><p class="mute">Bạn nói thành tiếng câu trả lời của mình trước rồi mới mở câu trả lời mẫu. Câu mẫu dùng để kiểm tra xem bạn còn thiếu ý nào, nên bạn không cần học thuộc nó.</p>${l.iq.map(q => `<details><summary>${inl(q.q)}</summary><p>${inl(q.a)}</p></details>`).join('')}<p><a class="btn" href="#phong-van">Tập trả lời và ghi lại</a></p>`
 };
 function lesson(l, at) {
   const i = L.indexOf(l), nx = L[i + 1], k = STEPS.findIndex(s => s[0] === at), todo = STEPS.findIndex(([s]) => !stepDone(l, s)), cur = k >= 0 ? k : get('done:' + l.id) ? 0 : Math.max(todo, 0), key = STEPS[cur][0], nk = STEPS[cur + 1];
@@ -143,7 +141,7 @@ function lesson(l, at) {
   if ($('#clip')) Clip.mount($('#clip'), l.id, C[l.id], () => { set('clip:' + l.id, 1); tick(); });
   if ($('#toc')) { const hs = $$('.art > h2'); $('#toc div').innerHTML = hs.map((h, n) => `<button class="jump" data-h="${n}">${h.innerHTML}</button>`).join(''); $('#toc').onclick = e => { const b = e.target.closest('[data-h]'); if (b) hs[b.dataset.h].scrollIntoView(); }; }
   $$('[data-yt]').forEach(b => b.onclick = () => { const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1`; f.title = 'Video YouTube'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; Clip.stop(); b.closest('.vid').append(f); b.remove(); });
-  const lab = () => { $('#done').textContent = get('done:' + l.id) ? 'Đèn đã sáng (bấm để tắt)' : 'Học xong bài này, bật đèn'; $('#done').hidden = cur < 4 && !get('done:' + l.id); const s = $('.lh svg'); if (s) s.outerHTML = HINH.nha(l.stage - 1, lit(l.stage - 1)); };
+  const lab = () => { $('#done').textContent = get('done:' + l.id) ? 'Đã học xong (bấm để bỏ đánh dấu)' : 'Đánh dấu đã học xong'; $('#done').hidden = cur < 4 && !get('done:' + l.id); const s = $('.lh svg'); if (s) s.outerHTML = HINH.nha(l.stage - 1, lit(l.stage - 1)); };
   lab(); document.addEventListener('tiendo', () => $('#done') && location.hash.slice(1).split('/')[0] === l.id && (lab(), tick())); $('#done').onclick = () => { set('done:' + l.id, get('done:' + l.id) ? 0 : 1); lab(); };
   $('.art').addEventListener('change', e => { if (e.target.dataset?.k) setTimeout(tick); });
   const pick = (box, q, o) => { const ok = o === q.a; box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('y'); else if (+x.dataset.o === o) x.classList.add('n'); }); box.lastElementChild.innerHTML = `<p><b>${ok ? 'Đúng rồi.' : 'Chưa phải.'}</b> ${inl(q.e)}</p>`; return ok; };
@@ -167,11 +165,11 @@ function dueCards() {
 }
 function review() {
   const all = cards(), due = dueCards(), c = due.find(c => c.l.id !== lastId) || due[0], /* thẻ kế tiếp luôn khác bài nếu có thể */ known = all.filter(c => get(c.k)?.b >= 3).length, any = all.some(c => get('done:' + c.l.id) || get(c.k));
-  V.innerHTML = `<div class="w art"><h1>Ôn thẻ</h1><p>Thẻ nhớ được sẽ quay lại sau 1, 3, 7, 14 rồi 30 ngày. Thẻ quên thì quay lại ngay. Các bài được trộn lẫn, để bạn phải nhận ra câu hỏi thuộc chuyện nào chứ không đọc theo quán tính.</p>
-  <label class="chk"><input type="checkbox" id="all" ${allCards ? 'checked' : ''}><span>Lấy cả thẻ của bài chưa học</span></label>
-  <p class="mute">Đang chờ ${due.length} thẻ. Đã nhớ chắc ${known}/${all.length}.</p>
-  ${c ? `<div class="card"><p class="mute">Nói thành tiếng câu trả lời, rồi mới lật thẻ.</p><p class="lead"><b>${inl(c.q)}</b></p><div id="ans" hidden><p>${inl(c.a)}</p><p class="mute">Từ bài <a href="#${c.l.id}">${esc(c.l.name)}</a></p></div><div class="row"><button id="show" class="go">Lật thẻ</button><button id="no" hidden>Chưa nhớ</button><button id="yes" class="go" hidden>Nhớ rồi</button></div></div>`
-    : `<div class="card"><p class="lead">${any ? 'Hết thẻ hôm nay rồi. Mai gặp lại nhé.' : 'Chưa có thẻ nào. Học xong một bài, hoặc làm phần Nhớ lại của bài, là thẻ tự xuất hiện ở đây.'}</p><a class="btn go" href="#home">Về dãy phố</a></div>`}</div>`;
+  V.innerHTML = `<div class="w art"><h1>Ôn thẻ</h1><p>Mỗi lần bạn nhớ được một thẻ, khoảng cách tới lần ôn sau sẽ tăng dần từ 1, 3, 7, 14 tới 30 ngày, còn thẻ chưa nhớ thì quay lại ngay trong hôm nay. Thẻ của nhiều bài được trộn lẫn, nên với mỗi câu bạn phải tự nhận ra nó đang hỏi về phần nào.</p>
+  <label class="chk"><input type="checkbox" id="all" ${allCards ? 'checked' : ''}><span>Ôn cả thẻ của những bài chưa học</span></label>
+  <p class="mute">Bạn có ${due.length} thẻ cần ôn, và đã nhớ chắc ${known} trong tổng số ${all.length} thẻ.</p>
+  ${c ? `<div class="card"><p class="mute">Bạn thử nói thành tiếng câu trả lời trước khi lật thẻ.</p><p class="lead"><b>${inl(c.q)}</b></p><div id="ans" hidden><p>${inl(c.a)}</p><p class="mute">Từ bài <a href="#${c.l.id}">${esc(c.l.name)}</a></p></div><div class="row"><button id="show" class="go">Lật thẻ</button><button id="no" hidden>Chưa nhớ</button><button id="yes" class="go" hidden>Nhớ rồi</button></div></div>`
+    : `<div class="card"><p class="lead">${any ? 'Bạn đã ôn hết thẻ của hôm nay. Những thẻ tiếp theo sẽ đến hạn vào các ngày tới.' : 'Bạn chưa có thẻ nào. Khi bạn học xong một bài hoặc làm phần Nhớ lại của bài đó, thẻ sẽ xuất hiện ở đây.'}</p><a class="btn go" href="#home">Về lộ trình</a></div>`}</div>`;
   $('#all').onchange = e => { allCards = e.target.checked; review(); };
   if (!c) return;
   $('#show').onclick = () => { $('#show').hidden = true; $('#ans').hidden = $('#no').hidden = $('#yes').hidden = false; $('#yes').focus(); };
@@ -179,23 +177,55 @@ function review() {
   $('#no').onclick = () => { lastId = c.l.id; set(c.k, {b: 0, d: Date.now()}); review(); };
 }
 
+/* ---------- Kiểm tra cuối chặng: trộn câu hỏi của mọi bài trong chặng, chấm một lượt ở cuối ---------- */
+function exam(at) {
+  const n = Math.min(Math.max(Math.trunc(+at) || 1, 1), STAGES.length), mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  // mỗi vòng lấy một câu của từng bài, nên bài nào cũng có mặt và hai câu liền nhau thường khác bài
+  const piles = mix(ofStage(n - 1).map(l => mix(l.quiz.map(q => ({q, l}))))), qs = [];
+  while (qs.length < KT && piles.some(p => p.length)) for (const p of piles) if (p.length && qs.length < KT) qs.push(p.pop());
+  const old = get('kt:' + n);
+  V.innerHTML = `<div class="w art"><h1>Kiểm tra cuối chặng ${n}: ${STAGES[n - 1][0]}</h1><p>Bài này gồm ${qs.length} câu lấy ngẫu nhiên từ các bài trong chặng và trộn lẫn với nhau. Bạn trả lời hết rồi mới xem kết quả, và khi làm lại, bộ câu hỏi cùng thứ tự có thể khác đi.${old === undefined ? '' : ` Lần gần nhất bạn đúng ${old}/${KT} câu.`}</p>
+  <form id="kt">${qs.map(({q}, i) => `<fieldset class="q"><legend>${i + 1}. ${inl(q.q)}</legend>${order(q).map(o => `<label class="chk opt"><input type="radio" name="c${i}" value="${o}"><span>${inl(q.o[o])}</span></label>`).join('')}<div class="kq"></div></fieldset>`).join('')}
+  <p id="thieu" class="toast" aria-live="polite"></p><button class="go" id="cham">Xem kết quả</button></form><div id="tk" class="card" hidden tabindex="-1"></div></div>`;
+  $('#kt').onsubmit = e => { e.preventDefault(); const f = e.target, ans = qs.map((_, i) => f.elements['c' + i].value), miss = ans.indexOf('');
+    if (miss >= 0) { $('#thieu').textContent = `Bạn chưa trả lời câu ${miss + 1}.`; f.children[miss].scrollIntoView({block: 'center'}); return; }
+    let ok = 0; const weak = new Map();
+    qs.forEach(({q, l}, i) => { const good = +ans[i] === q.a, box = f.children[i], ck = 'card:' + hashId(q.q); ok += good;
+      if (!good) { weak.set(l.id, l); set(ck, {b: 0, d: Date.now()}); } else if (!get(ck)) set(ck, {b: 1, d: Date.now() + DAY * .75});
+      box.querySelectorAll('input').forEach(x => { x.disabled = true; if (+x.value === q.a) x.parentElement.classList.add('y'); else if (x.checked) x.parentElement.classList.add('n'); });
+      box.lastElementChild.innerHTML = `<p><b>${good ? 'Đúng rồi.' : 'Chưa phải.'}</b> ${inl(q.e)}</p>`; });
+    set('kt:' + n, ok); $('#thieu').textContent = ''; $('#cham').hidden = true;
+    const t = $('#tk'); t.hidden = false;
+    t.innerHTML = `<p class="big">${ok}/${qs.length}</p><p>${ok >= KT_DAT ? 'Bạn đã nắm khá chắc chặng này.' : 'Bạn nên xem lại vài phần trước khi sang chặng tiếp theo.'}${weak.size ? ' Những câu sai đã được đưa vào phần Ôn thẻ của hôm nay. Các bài nên đọc lại:' : ''}</p>${weak.size ? `<ul>${[...weak.values()].map(l => `<li><a href="#${l.id}/hieu">${esc(l.name)}</a></li>`).join('')}</ul>` : ''}<div class="row"><button id="lai">Làm lại</button>${ok >= KT_DAT && n < STAGES.length ? `<a class="btn go" href="#${ofStage(n)[0].id}">Sang chặng ${n + 1}</a>` : weak.size ? '<a class="btn go" href="#on-tap">Ôn các câu sai</a>' : '<a class="btn go" href="#home">Về lộ trình</a>'}</div>`;
+    $('#lai').onclick = () => { exam(n); scrollTo(0, 0); }; t.focus({preventScroll: true}); t.scrollIntoView({block: 'center'}); };
+}
+
 /* ---------- Cách học ---------- */
 const HOC = [
-  ['Đoán trước khi học', 'Mỗi bài mở bằng một câu hỏi bạn chưa chắc trả lời được.', 'Gộp nhiều thí nghiệm, trả lời thử trước rồi mới học giúp nhớ phần được hỏi tốt hơn ở mức trung bình (g = 0,54), nhưng gần như không giúp phần không được hỏi (g = 0,04). Vì vậy câu đoán ở đây luôn hỏi đúng ý chính của bài.', 'https://doi.org/10.3758/s13423-023-02353-8'],
-  ['Kể chuyện, nhưng chuyện phải là bài học', 'Minh ngồi nhầm cửa, chị Thảo rút dây: chuyện nào cũng chính là cơ chế đang học.', 'Chi tiết hay mà lạc đề làm người ta học kém đi, theo tổng hợp 58 nghiên cứu với hơn 7.500 người học. Nên ở đây không có chuyện vui chèn vào cho đỡ khô.', 'https://news.wsu.edu/press-release/2020/03/19/seductive-details-inhibit-learning'],
-  ['Ví von, rồi nói rõ chỗ nó sai', 'Mỗi phép ví von có bảng đối chiếu và một ô "chỗ ví von hết đúng".', 'Các nhà nghiên cứu về lập luận bằng so sánh khuyên nên chỉ ra từng cặp tương ứng và cả giới hạn của phép so sánh. Tôi không tìm được con số tổng hợp cho riêng cách này, nên coi nó là lời khuyên có cơ sở, chưa phải bằng chứng mạnh.', 'https://reasoninglab.psych.ucla.edu/wp-content/uploads/sites/273/2021/12/Gray_Holyoak.2021.pdf'],
-  ['Dừng lại, tự giải thích', 'Các ô "tự nói thành lời" nằm ngay giữa bài.', 'Được nhắc tự giải thích giúp học tốt hơn ở mức trung bình (g = 0,55) trong một tổng hợp năm 2018.', 'https://doi.org/10.1007/s10648-018-9434-x'],
-  ['Nhớ lại thay vì đọc lại', 'Bước Nhớ lại bắt bạn viết ra trước khi được xem câu hỏi.', 'Trong bài đánh giá mười cách học phổ biến, tự kiểm tra và học giãn cách được xếp hạng hữu ích cao; đọc lại và tô đậm bị xếp hạng thấp.', 'https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html'],
-  ['Giãn ra và trộn lẫn', 'Thẻ quay lại sau 1, 3, 7, 14, 30 ngày, và không đi theo từng bài.', 'Học xen kẽ có lợi ở mức trung bình (g = 0,42), rõ nhất khi các thứ dễ lẫn với nhau, và kém chắc hơn với bài đọc dài. Vì vậy chỉ phần thẻ được trộn, còn bài học vẫn đi theo thứ tự.', 'https://pubmed.ncbi.nlm.nih.gov/31556629/'],
-  ['Clip ngắn, chia đoạn, tự bấm', 'Mỗi clip là một cuộc trò chuyện dưới sáu phút, tua được theo từng cảnh.', 'Dữ liệu 6,9 triệu lượt xem ở các khóa học trực tuyến cho thấy video càng ngắn người ta càng xem hết, và mốc dưới sáu phút là hợp lý. Chia nhỏ thành đoạn tự điều khiển cũng giúp học tốt hơn.', 'https://www.doi.org/10.1145/2556325.2566239']
+  ['Đoán trước khi học', 'Mỗi bài mở đầu bằng một câu hỏi mà có thể bạn chưa trả lời được.', 'Theo một phân tích gộp nhiều thí nghiệm, thử trả lời trước rồi mới học giúp nhớ phần được hỏi tốt hơn ở mức trung bình (g = 0,54), nhưng gần như không giúp phần không được hỏi (g = 0,04). Vì vậy câu đoán ở đây luôn hỏi đúng ý chính của bài.', 'https://doi.org/10.3758/s13423-023-02353-8'],
+  ['Câu chuyện phải chứa nội dung cần học', 'Tình huống mở đầu mỗi bài chính là vấn đề mà bài đó giải thích.', 'Một tổng hợp 58 nghiên cứu với hơn 7.500 người học cho thấy những chi tiết thú vị nhưng lạc đề khiến người ta học kém đi. Do đó khóa học không chèn chuyện bên lề vào giữa bài.', 'https://news.wsu.edu/press-release/2020/03/19/seductive-details-inhibit-learning'],
+  ['Dừng lại để tự giải thích', 'Giữa bài đọc có các ô mời bạn tự trả lời trước khi xem gợi ý.', 'Trong một tổng hợp năm 2018, việc được nhắc tự giải thích giúp học tốt hơn ở mức trung bình (g = 0,55).', 'https://doi.org/10.1007/s10648-018-9434-x'],
+  ['Nhớ lại thay vì đọc lại', 'Ở bước Nhớ lại, bạn viết ra những gì còn nhớ trước khi trả lời câu hỏi.', 'Một bài đánh giá mười cách học phổ biến xếp tự kiểm tra và học giãn cách vào nhóm hữu ích cao, trong khi đọc lại và tô đậm được xếp vào nhóm thấp.', 'https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html'],
+  ['Ôn giãn cách và trộn lẫn các bài', 'Thẻ quay lại sau 1, 3, 7, 14 và 30 ngày. Phần ôn thẻ và bài kiểm tra cuối chặng đều trộn câu hỏi của nhiều bài.', 'Học xen kẽ có lợi ở mức trung bình (g = 0,42), rõ nhất khi các nội dung dễ nhầm với nhau, và chưa chắc chắn với bài đọc dài. Vì vậy chỉ phần ôn tập được trộn, còn các bài học vẫn đi theo thứ tự.', 'https://pubmed.ncbi.nlm.nih.gov/31556629/'],
+  ['Clip ngắn, chia thành cảnh', 'Mỗi clip dài dưới sáu phút và bạn có thể chuyển thẳng tới từng cảnh.', 'Dữ liệu từ 6,9 triệu lượt xem ở các khóa học trực tuyến cho thấy video càng ngắn thì người học càng xem được nhiều phần của nó, và nhóm tác giả khuyên nên giữ dưới sáu phút.', 'https://www.doi.org/10.1145/2556325.2566239']
+];
+const TRUONG = [
+  ['Google SRE', 'Các lab có phần cố ý làm hỏng hệ thống, trang Xử lý sự cố cho bạn tập điều tra, và nhiều bài dẫn báo cáo sự cố có thật.', 'Khi đào tạo người mới trực hệ thống, Google cho họ sửa những sự cố được tạo ra có kiểm soát, đọc lại báo cáo của các sự cố cũ, và đóng vai xử lý tình huống cùng đồng nghiệp.', 'https://sre.google/sre-book/accelerating-sre-on-call/'],
+  ['The Carpentries', 'Sau mỗi lệnh, bài học chỉ ra kết quả trông như thế nào và nên đọc dòng nào.', 'Giảng viên của họ gõ lệnh trực tiếp trước lớp với tốc độ chậm, cùng người học đọc cả lệnh lẫn kết quả, và dùng luôn những lỗi gặp phải để dạy cách sửa.', 'https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008090'],
+  ['CS50 của Harvard', 'Mỗi bài có phần chính cho lần học đầu và phần Đào sâu cho người đã quen.', 'Khóa CS50 cố gắng vừa dễ tiếp cận với người mới vừa giữ được độ khó, trong đó có việc chia bài tập theo mức độ quen thuộc của người học.', 'https://cs.harvard.edu/malan/statements/teaching.pdf'],
+  ['The Odin Project', 'Bài học giải thích vì sao cần một công cụ trước khi nói cách dùng nó, và ba chặng ở giữa lộ trình đều gắn với một dự án trong CV.', 'Chương trình này nhấn mạnh việc hiểu lý do phía sau từng công cụ, học theo thứ tự và tự làm dự án.', 'https://www.theodinproject.com/lessons/foundations-how-this-course-will-work'],
+  ['Julia Evans', 'Mỗi đoạn chỉ giới thiệu một khái niệm mới và bắt đầu từ một ví dụ cụ thể. Ví von được giữ ở mức một hai câu.', 'Trong bài viết về những kiểu giải thích gây khó hiểu, tác giả nhắc tới việc kéo một phép so sánh đi quá xa, đưa ra khái niệm trước khi có ví dụ, và nói nhiều điều mới cùng một lúc.', 'https://jvns.ca/blog/confusing-explanations/'],
+  ['DigitalOcean', 'Lệnh nào xuất hiện trong bài cũng có phần giải thích các tham số đi kèm.', 'Hướng dẫn viết bài kỹ thuật của họ yêu cầu giải thích từng lệnh và tránh những từ như "đơn giản" hay "dễ", vì chúng dễ khiến người đang gặp lỗi thấy nản.', 'https://www.digitalocean.com/community/tutorials/digitalocean-s-technical-writing-guidelines']
 ];
 function howto() {
-  V.innerHTML = `<div class="w art"><h1>Vì sao bài học được xếp như thế này</h1><p class="lead">Mỗi bài đi qua bảy bước. Thứ tự đó dựa trên những nghiên cứu dưới đây về cách con người ghi nhớ, và chỗ nào bằng chứng còn yếu thì tôi nói là yếu.</p>
+  V.innerHTML = `<div class="w art"><h1>Khóa học này được thiết kế như thế nào</h1><p class="lead">Mỗi bài đi qua bảy bước theo một thứ tự cố định. Thứ tự đó dựa trên các nghiên cứu về trí nhớ và học tập, cùng với cách dạy của một số nơi đào tạo có tiếng trong nghề.</p><h2>Dựa trên nghiên cứu</h2>
   <ul class="ev">${HOC.map(h => `<li><div><b>${h[0]}</b><p style="margin:6px 0 0">${h[1]}</p></div><div>${h[2]} <a href="${h[3]}" target="_blank" rel="noopener">Xem nguồn</a></div></li>`).join('')}</ul>
-  <p class="mute">g là độ lớn hiệu quả: khoảng 0,2 là nhỏ, 0,5 là trung bình, 0,8 là lớn. Các con số lấy từ nghiên cứu gốc, không phải đo trên trang này.</p>
-  <h2>Một buổi học nên trông thế nào</h2><ol><li>Ôn thẻ đến hạn trước, khi đầu còn tỉnh.</li><li>Học một bài mới: đoán, xem, đọc, rồi làm lab. Mệt thì dừng ở giữa, lần sau trang mở lại đúng danh sách bước còn thiếu.</li><li>Gấp bài, viết ra ba điều còn nhớ, trả lời vài câu.</li><li>Để phần Đào sâu cho lần quay lại, sau khi lab đã chạy được.</li></ol>
-  <h2>Về giọng đọc</h2><p>Giọng của Minh và chị Thảo là giọng tổng hợp, tạo bằng <a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">VieNeu-TTS</a>, một mô hình tiếng Việt mã nguồn mở. Nếu có từ nào đọc chưa chuẩn, lời thoại đầy đủ luôn nằm ngay dưới clip.</p>
-  <p><a class="btn go" href="#home">Về dãy phố</a></p></div>`;
+  <p class="mute">g là độ lớn hiệu quả: khoảng 0,2 là nhỏ, 0,5 là trung bình, 0,8 là lớn. Các con số này lấy từ nghiên cứu gốc, còn hiệu quả của riêng trang web này thì chưa được đo.</p>
+  <h2>Học từ những nơi dạy nghề có tiếng</h2><p>Phần này là kinh nghiệm giảng dạy được các nơi đó công bố. Chúng đáng tham khảo, nhưng không phải kết quả thí nghiệm như phần trên.</p>
+  <ul class="ev">${TRUONG.map(h => `<li><div><b>${h[0]}</b><p style="margin:6px 0 0">${h[1]}</p></div><div>${h[2]} <a href="${h[3]}" target="_blank" rel="noopener">Xem nguồn</a></div></li>`).join('')}</ul>
+  <h2>Gợi ý cho một buổi học</h2><ol><li>Bạn ôn các thẻ đến hạn trước, vì phần này ngắn và nên làm khi còn tỉnh táo.</li><li>Sau đó học một bài mới theo thứ tự đoán, xem clip, đọc rồi làm lab. Nếu phải dừng giữa chừng, lần sau trang sẽ mở lại đúng bước bạn còn thiếu.</li><li>Khi làm xong lab, bạn viết ra ba điều còn nhớ và trả lời các câu hỏi cuối bài.</li><li>Phần Đào sâu nên để cho lần học lại, và khi xong cả chặng thì bạn làm bài kiểm tra cuối chặng.</li></ol>
+  <h2>Về giọng đọc</h2><p>Giọng của Minh và chị Thảo là giọng tổng hợp, tạo bằng <a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">VieNeu-TTS</a>, một mô hình tiếng Việt mã nguồn mở. Một số thuật ngữ tiếng Anh có thể được đọc chưa chuẩn, khi đó bạn xem lời thoại đầy đủ ở ngay dưới clip.</p>
+  <p><a class="btn go" href="#home">Về lộ trình</a></p></div>`;
 }
 
 /* ---------- Subnet ---------- */
@@ -206,7 +236,7 @@ let sq = null, streak = 0;
 const newQ = () => { const base = [10, 172, 192][Math.random() * 3 | 0], r = m => Math.random() * m | 0; sq = {n: ((base * 256 + (base === 10 ? r(256) : base === 172 ? 16 + r(16) : 168)) * 256 + r(256)) * 256 + 1 + r(254), p: 18 + r(13)}; };
 function subnet() {
   if (!sq) newQ();
-  V.innerHTML = `<div class="w art"><h1>Luyện subnet</h1><p>Vẫn là con phố chia thành từng dãy nhà: độ dài một dãy bằng 256 trừ đi con số của mask. <a href="#subnet/hieu">Xem lại cách làm</a></p>
+  V.innerHTML = `<div class="w art"><h1>Luyện subnet</h1><p>Mỗi câu cho bạn một địa chỉ và một prefix, việc của bạn là tính ra bốn giá trị bên dưới. Bạn lấy 256 trừ đi con số của mask để biết mỗi subnet có bao nhiêu địa chỉ, rồi đếm theo bước nhảy đó. <a href="#subnet/hieu">Xem lại cách làm</a></p>
   <form class="card" id="f"><p class="big">${ip(sq.n)}/${sq.p}</p><div class="g2">${[['mask', 'Subnet mask'], ['net', 'Địa chỉ mạng'], ['bc', 'Broadcast'], ['hosts', 'Số host dùng được']].map(([k, t]) => `<div><label for="s-${k}">${t}</label><input id="s-${k}" autocomplete="off" inputmode="decimal"><small id="r-${k}"></small></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="go" id="chk">Kiểm tra</button><button type="button" id="new">Câu khác</button><span>Chuỗi đúng: <b id="stk">${streak}</b>, cao nhất <b id="best">${get('best') || 0}</b></span></div></form>
   <h2>Máy tính CIDR</h2><label for="cidr">Nhập địa chỉ, ví dụ 10.0.11.0/24</label><input id="cidr" value="10.0.11.0/24" autocomplete="off"><div id="cr" aria-live="polite" style="margin-top:14px"></div></div>`;
@@ -224,7 +254,7 @@ function subnet() {
 let inc = 0;
 function incident() {
   const I = INCIDENTS[inc]; let used = 0, harm = 0;
-  V.innerHTML = `<div class="w art"><h1>Xử lý sự cố</h1><p>Đêm nay bạn trực thay Minh. Mỗi lệnh là một câu hỏi bạn đặt cho hệ thống. Hỏi vừa đủ, đừng làm bệnh nhân nặng thêm, rồi hãy kết luận.</p>
+  V.innerHTML = `<div class="w art"><h1>Xử lý sự cố</h1><p>Bạn đang trực thay Minh và nhận được một báo cáo sự cố. Hãy chọn những lệnh cần chạy để thu thập bằng chứng, rồi kết luận nguyên nhân. Trong danh sách có cả những thao tác khiến sự cố nặng hơn, nên bạn cân nhắc trước khi bấm.</p>
   <label for="pick">Tình huống</label><select id="pick">${INCIDENTS.map((x, i) => `<option value="${i}" ${i === inc ? 'selected' : ''}>${esc(x.t)}${get('inc:' + x.id) ? ' (đã giải)' : ''}</option>`).join('')}</select>
   <div class="card"><h2 style="margin-top:0">${esc(I.t)}</h2><p>${esc(I.s)}</p><h3>Điều tra</h3>${I.acts.map((a, i) => `<button class="opt" data-a="${i}" aria-expanded="false"><code>${esc(a[0])}</code></button><div id="o${i}" hidden><pre>${esc(a[1])}</pre></div>`).join('')}
   <h3>Nguyên nhân là gì?</h3><div id="con">${I.opts.map((o, i) => `<button class="opt" data-c="${i}">${esc(o)}</button>`).join('')}</div><div id="res" aria-live="polite"></div></div></div>`;
@@ -232,9 +262,9 @@ function incident() {
   $$('[data-a]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-expanded') === 'true') return; b.setAttribute('aria-expanded', 'true'); $('#o' + b.dataset.a).hidden = false; used++; if (I.acts[b.dataset.a][2] < 0) { harm++; b.classList.add('n'); } });
   const right = {pool: 0, disk: 1, split: 1, ecr: 2}[I.id];
   $$('[data-c]').forEach(b => b.onclick = () => { const ok = +b.dataset.c === right;
-    if (!ok) { b.classList.add('n'); b.disabled = true; $('#res').innerHTML = '<p class="toast">Bằng chứng chưa nói vậy. Hỏi thêm vài lệnh nữa rồi thử lại.</p>'; return; }
+    if (!ok) { b.classList.add('n'); b.disabled = true; $('#res').innerHTML = '<p class="toast">Bằng chứng hiện có chưa ủng hộ kết luận này. Bạn chạy thêm vài lệnh rồi thử lại.</p>'; return; }
     $$('[data-c]').forEach(x => x.disabled = true); b.classList.add('y'); set('inc:' + I.id, 1);
-    $('#res').innerHTML = `<p><b>${used < 2 ? 'Đúng, nhưng lần này là đoán trúng: bạn mới có rất ít bằng chứng.' : harm ? 'Đúng, nhưng trên đường tới đó có một thao tác đã làm sự cố nặng hơn.' : `Đúng, sau ${used} bước điều tra.`}</b></p><p>${esc(I.why)}</p>${inc < INCIDENTS.length - 1 ? '<button class="go" id="ni">Tình huống tiếp</button>' : '<a class="btn go" href="#incident">Học cách viết RCA</a>'}`;
+    $('#res').innerHTML = `<p><b>${used < 2 ? 'Bạn trả lời đúng, nhưng mới dựa trên rất ít bằng chứng. Ngoài thực tế, bạn nên kiểm tra thêm trước khi kết luận.' : harm ? 'Bạn trả lời đúng, nhưng trong lúc điều tra có một thao tác đã làm sự cố nặng hơn.' : `Bạn trả lời đúng sau ${used} bước điều tra.`}</b></p><p>${esc(I.why)}</p>${inc < INCIDENTS.length - 1 ? '<button class="go" id="ni">Tình huống tiếp</button>' : '<a class="btn go" href="#incident">Học cách viết RCA</a>'}`;
     if ($('#ni')) $('#ni').onclick = () => { inc++; incident(); scrollTo(0, 0); }; });
 }
 
@@ -244,12 +274,12 @@ const pqs = () => [...PROJECT_Q.map(([g, q, a]) => ({g: 'Dự án: ' + g, q, a})
 function interview() {
   const all = pqs(), Q = all[pq], dk = 'draft:' + hashId(Q.q), gs = [...new Set(all.map(x => x.g))];
   ctl?.abort();
-  V.innerHTML = `<div class="w art"><h1>Tập phỏng vấn</h1><p>Nói to câu trả lời trong khoảng một phút, như đang ngồi trước người tuyển dụng. Rồi viết lại các ý chính. Nói vấp ở đây tốt hơn vấp ở đó.</p>
+  V.innerHTML = `<div class="w art"><h1>Tập phỏng vấn</h1><p>Bạn chọn một câu hỏi, nói thành tiếng câu trả lời trong khoảng một phút như đang ngồi trước người phỏng vấn, rồi viết lại các ý chính vào ô bên dưới. Sau đó mở phần ý chính để xem mình còn thiếu gì.</p>
   <label for="qp">Câu hỏi</label><select id="qp">${gs.map(g => `<optgroup label="${esc(g)}">${all.map((x, i) => x.g === g ? `<option value="${i}" ${i === pq ? 'selected' : ''}>${esc(x.q.replace(/`/g, ''))}</option>` : '').join('')}</optgroup>`).join('')}</select>
   <div class="card"><p class="mute">${esc(Q.g)}</p><p class="lead"><b>${inl(Q.q)}</b></p><label for="ta">Câu trả lời của bạn</label><textarea id="ta" placeholder="Viết các ý chính bạn sẽ nói"></textarea>
   <div class="row" style="margin-top:14px"><button class="go" id="ai" ${sample ? '' : 'hidden'}>Nhờ Claude chấm</button><button id="rv">Xem ý chính</button><button id="rnd">Câu ngẫu nhiên</button></div>
   <div id="key" hidden><h3>Ý chính nên có</h3><p>${inl(Q.a)}</p></div><div id="fb" class="out" aria-live="polite" style="margin-top:16px"></div></div>
-  <h2>Trước ngày phỏng vấn, kiểm tra từng câu trong CV</h2>${['Kiểm tra loại subnet của task ECS và kiểu deploy đang chạy, để mô tả đúng ([xem lệnh](#ecs))', 'Có link repo hoặc ảnh chụp cho cả ba dự án, đã xóa bí mật khỏi lịch sử Git', 'Có con số tự đo: thời gian failover, thời gian pipeline, thời gian restore', 'Mỗi công cụ ghi trong CV đều kể được một lần bạn tự tay dùng nó', 'Ghi mức độ thật cho Kubernetes và Windows Server nếu mới làm lab', 'Vẽ được sơ đồ FamilyMeal lên giấy trong hai phút'].map((t, i) => `<label class="chk"><input type="checkbox" id="cv${i}" data-k="cv:${i}" ${get('cv:' + i) ? 'checked' : ''}><span>${inl(t)}</span></label>`).join('')}</div>`;
+  <h2>Những việc nên kiểm tra trước ngày phỏng vấn</h2>${['Kiểm tra loại subnet của task ECS và kiểu deploy đang chạy, để mô tả đúng ([xem lệnh](#ecs))', 'Có link repo hoặc ảnh chụp cho cả ba dự án, đã xóa bí mật khỏi lịch sử Git', 'Có con số tự đo: thời gian failover, thời gian pipeline, thời gian restore', 'Mỗi công cụ ghi trong CV đều kể được một lần bạn tự tay dùng nó', 'Ghi mức độ thật cho Kubernetes và Windows Server nếu mới làm lab', 'Vẽ được sơ đồ FamilyMeal lên giấy trong hai phút'].map((t, i) => `<label class="chk"><input type="checkbox" id="cv${i}" data-k="cv:${i}" ${get('cv:' + i) ? 'checked' : ''}><span>${inl(t)}</span></label>`).join('')}</div>`;
   const ta = $('#ta'); ta.value = get(dk) || '';
   let tm; const keep = () => { clearTimeout(tm); if (ta.value !== (get(dk) || '')) set(dk, ta.value); };
   ta.oninput = () => { clearTimeout(tm); tm = setTimeout(keep, 500); }; ta.onblur = keep;
@@ -264,11 +294,11 @@ function interview() {
 }
 
 /* ---------- Điều hướng ---------- */
-const VIEWS = {home, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto};
+const VIEWS = {home, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
 function route() {
   Clip.stop(); const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
-  l ? lesson(l, at) : (VIEWS[h] || home)();
-  const cur = VIEWS[h] ? h : 'home';
+  l ? lesson(l, at) : (VIEWS[h] || home)(at);
+  const cur = VIEWS[h] && h !== 'kiem-tra' ? h : 'home';
   $$('.top a').forEach(a => a.hash === '#' + cur ? (a.setAttribute('aria-current', 'page'), a.parentElement.scrollLeft = a.offsetLeft - 60) : a.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -278,7 +308,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   const p = b.nextElementSibling; try { await navigator.clipboard.writeText(p.textContent); b.textContent = 'Đã chép'; } catch { getSelection().selectAllChildren(p); b.textContent = 'Nhấn Ctrl+C'; }
   setTimeout(() => { b.textContent = 'Sao chép'; }, 1800); });
 
-let syncMsg = 'Đèn của bạn đang được ghi nhớ trong trình duyệt này.';
+let syncMsg = 'Tiến độ đang được lưu trong trình duyệt này.';
 const say = m => { syncMsg = m; if ($('#sync')) $('#sync').textContent = m; };
 async function cloud() {
   const use = window.claude?.use; if (!use) return;
@@ -299,6 +329,6 @@ async function cloud() {
   } catch {}
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=2'), load('clips.json?v=2').catch(() => ({}))]).then(([d, c]) => { L = d; C = c; route(); cloud(); })
+Promise.all([load('lessons.json?v=3'), load('clips.json?v=3').catch(() => ({}))]).then(([d, c]) => { L = d; C = c; route(); cloud(); })
   .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }

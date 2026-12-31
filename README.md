@@ -1,5 +1,5 @@
 # Học DevOps theo CV
-Khóa học tiếng Việt: 22 bài kể bằng chuyện, clip hội thoại, lab, trắc nghiệm, thẻ nhớ và tập phỏng vấn.
+Khóa học tiếng Việt gồm 22 bài, mỗi bài bắt đầu từ một tình huống cụ thể, có clip hội thoại, lab, trắc nghiệm và câu hỏi phỏng vấn. Ngoài ra còn có thẻ nhớ ôn giãn cách, bài kiểm tra cuối mỗi chặng và phần tập xử lý sự cố.
 
 Xem tại https://hoanpvpv.github.io/hoc-devops/
 
