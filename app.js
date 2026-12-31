@@ -15,7 +15,7 @@ const EMBED = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname); //
 
 /* ---------- Chữ sang HTML ---------- */
 const inl = s => s.split(/(`[^`]+`)/).map(p => p[0] === '`' && p.length > 1 ? `<code>${esc(p.slice(1, -1))}</code>` :
-  esc(p).replace(/\[([^\]]+)\]\((#[\w-]+|https:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>')
+  esc(p).replace(/\[([^\]]+)\]\((#[\w/-]+|https:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>')
         .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\s][^*]*)\*/g, '<i>$1</i>')).join('')
   // chữ đậm có thể bao quanh đoạn code
   .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -88,8 +88,9 @@ function home() {
   <div class="w"><section class="today"><div class="a"><h2>Hôm nay học gì?</h2><p>${due ? 'Bạn nên ôn các thẻ đến hạn trước rồi mới học bài mới, vì nhớ lại đúng lúc sắp quên sẽ giúp nhớ được lâu hơn.' : n ? 'Hôm nay chưa có thẻ nào đến hạn, nên bạn có thể học tiếp bài mới.' : 'Bạn bắt đầu từ bài về Linux. Bước đầu tiên là đoán thử một câu hỏi, nên bạn chưa phải cài đặt gì.'}</p><ol>
     ${due ? `<li><p><b>Ôn ${due} thẻ đến hạn</b><br><span class="mute">Lấy từ nhiều bài khác nhau, khoảng ${Math.max(1, Math.round(due / 3))} phút</span></p><a class="btn" href="#on-tap">Ôn ngay</a></li>` : ''}
     <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 5).map(s => s[1].toLowerCase()).join(', ')}. Hai phần đào sâu và phỏng vấn nên để dành cho lần học lại. <a href="#cach-hoc">Xem lý do của thứ tự này</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
-  <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
+  <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${Lab.dem().join('/')} lab trên trang, ${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
   <label for="hours">Số giờ học mỗi ngày</label><input type="range" id="hours" min="1" max="8" value="${get('hours') || 3}"><p id="plan"></p></div></section>
+  <section class="labbox" style="margin-top:28px"><h2>Thực hành ngay trên trình duyệt</h2><p>Có ${Lab.dem()[1]} lab mở sẵn những máy đang gặp sự cố để bạn sửa, phần lớn là máy Linux thật chạy trong tab này nên bạn không phải cài gì.</p><p><a class="btn go" href="#lab">Xem các lab</a></p></section>
   <h2>Lộ trình sáu chặng</h2><p style="max-width:70ch">Học lần lượt sẽ dễ theo dõi nhất, vì các bài sau dùng lại những gì đã làm ở chặng trước. Nếu sắp có buổi phỏng vấn, bạn có thể mở thẳng bài mình cần. Cuối mỗi chặng có một bài kiểm tra ngắn trộn câu hỏi của cả chặng.</p>
   ${STAGES.map((s, i) => `<section class="chang" id="ch-${i + 1}"><div><div class="n">${HINH.nha(i, lit(i))}<div><h3>${s[0]}</h3><p class="mute">${s[1]}</p></div></div><p style="margin-top:16px"><b>Sau chặng này, bạn có thể:</b> ${s[2][0].toLowerCase() + s[2].slice(1)}</p></div>
     <div><ul class="les">${ofStage(i).map(l => { const d = get('done:' + l.id), k = STEPS.filter(([x]) => stepDone(l, x)).length;
@@ -124,7 +125,7 @@ const PART = {
   doan: l => `<h2>Bạn đoán thử câu này trước khi học</h2><p class="mute">Câu này không tính điểm. Thử trả lời trước, kể cả khi sai, sẽ giúp bạn chú ý và nhớ phần được hỏi tốt hơn.</p><div class="q" data-pre><p>${inl(l.pre.q)}</p>${order(l.pre).map(o => `<button class="opt" data-o="${o}">${inl(l.pre.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`,
   xem: l => `${C[l.id] ? '<h2>Xem Minh và chị Thảo xử lý tình huống này</h2><div id="clip"></div>' : ''}${vids(l)}`,
   hieu: l => toc + md(l.hieu, l.id),
-  lam: l => `<h2>Thực hành</h2><p class="mute">Bạn làm lần lượt từng việc và đánh dấu khi xong. Khi gặp lỗi, hãy ghi lại thông báo lỗi và cách bạn đã sửa, vì đó là phần bạn có thể kể khi phỏng vấn.</p>${md(l.lam, l.id)}`,
+  lam: l => `<h2>Thực hành</h2><p class="mute">Bạn làm lần lượt từng việc và đánh dấu khi xong. Khi gặp lỗi, hãy ghi lại thông báo lỗi và cách bạn đã sửa, vì đó là phần bạn có thể kể khi phỏng vấn.</p>${Lab.box(l.id)}${Lab.box(l.id) ? '<h2>Làm trên máy của bạn</h2><p class="mute">Phần này dành cho lúc bạn muốn dựng hệ thống thật trên máy mình.</p>' : ''}${md(l.lam, l.id)}`,
   nho: l => `<h2>Viết ra ba điều bạn còn nhớ từ bài này</h2><p class="mute">Bạn cố nhớ lại mà không mở bài ra xem. Lúc đầu sẽ thấy khó, nhưng chính việc cố nhớ này giúp kiến thức ở lại lâu hơn so với đọc lại.</p><label for="viet">Ba điều còn nhớ</label><textarea id="viet" placeholder="Viết bằng lời của bạn, không cần đúng từng chữ như trong bài"></textarea>
     <h2>Trả lời vài câu hỏi</h2><p class="mute">Câu nào bạn trả lời sai sẽ xuất hiện lại trong phần Ôn thẻ ngay hôm nay, còn câu đúng thì tới ngày mai.</p>${l.quiz.map((q, n) => `<div class="q" data-q="${n}"><p>${inl(q.q)}</p>${order(q).map(o => `<button class="opt" data-o="${o}">${inl(q.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`).join('')}`,
   sau: l => `<p class="mute">Phần này dài khoảng ${l.deep} phút và không bắt buộc ở lần học đầu. Bạn nên quay lại đây sau khi đã làm xong lab, hoặc khi chuẩn bị phỏng vấn.</p>${toc}${md(l.sau, l.id)}`,
@@ -210,6 +211,9 @@ const HOC = [
   ['Clip ngắn, chia thành cảnh', 'Mỗi clip dài dưới sáu phút và bạn có thể chuyển thẳng tới từng cảnh.', 'Dữ liệu từ 6,9 triệu lượt xem ở các khóa học trực tuyến cho thấy video càng ngắn thì người học càng xem được nhiều phần của nó, và nhóm tác giả khuyên nên giữ dưới sáu phút.', 'https://www.doi.org/10.1145/2556325.2566239']
 ];
 const TRUONG = [
+  ['SadServers', 'Lab trên trang này mở ra một máy đang hỏng, chỉ mô tả triệu chứng, rồi kiểm tra bằng một đoạn lệnh mà bạn xem được.', 'Trang này cho người học vào những máy chủ Linux thật đang có lỗi. Mỗi tình huống ghi rõ điều kiện để được coi là đã sửa, có gợi ý mở dần và nút chạy đoạn lệnh kiểm tra.', 'https://sadservers.com/faq'],
+  ['Kỳ thi RHCSA của Red Hat', 'Nhiều lab yêu cầu cấu hình phải còn đúng sau khi khởi động lại, thay vì chỉ chạy được lúc này.', 'Đây là kỳ thi thực hành trên hệ thống thật, trong đó cấu hình phải tự có hiệu lực sau khi máy khởi động lại mà không cần ai can thiệp.', 'https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam'],
+  ['Kỳ thi CKA và CKAD', 'Lab chấm trạng thái cuối cùng của hệ thống, nên bạn dùng cách nào cũng được miễn là đúng yêu cầu.', 'Thí sinh giải các nhiệm vụ ngay trên dòng lệnh của cụm Kubernetes thay vì trả lời trắc nghiệm.', 'https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad'],
   ['Google SRE', 'Các lab có phần cố ý làm hỏng hệ thống, trang Xử lý sự cố cho bạn tập điều tra, và nhiều bài dẫn báo cáo sự cố có thật.', 'Khi đào tạo người mới trực hệ thống, Google cho họ sửa những sự cố được tạo ra có kiểm soát, đọc lại báo cáo của các sự cố cũ, và đóng vai xử lý tình huống cùng đồng nghiệp.', 'https://sre.google/sre-book/accelerating-sre-on-call/'],
   ['The Carpentries', 'Sau mỗi lệnh, bài học chỉ ra kết quả trông như thế nào và nên đọc dòng nào.', 'Giảng viên của họ gõ lệnh trực tiếp trước lớp với tốc độ chậm, cùng người học đọc cả lệnh lẫn kết quả, và dùng luôn những lỗi gặp phải để dạy cách sửa.', 'https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008090'],
   ['CS50 của Harvard', 'Mỗi bài có phần chính cho lần học đầu và phần Đào sâu cho người đã quen.', 'Khóa CS50 cố gắng vừa dễ tiếp cận với người mới vừa giữ được độ khó, trong đó có việc chia bài tập theo mức độ quen thuộc của người học.', 'https://cs.harvard.edu/malan/statements/teaching.pdf'],
@@ -270,7 +274,7 @@ function incident() {
 
 /* ---------- Phỏng vấn ---------- */
 let pq = 0, ctl = null;
-const pqs = () => [...PROJECT_Q.map(([g, q, a]) => ({g: 'Dự án: ' + g, q, a})), ...L.flatMap(l => l.iq.map(x => ({g: l.name, q: x.q, a: x.a})))];
+const pqs = () => [...PROJECT_Q.map(([g, q, a]) => ({g: g === 'Tiếng Anh' ? g : 'Dự án: ' + g, q, a})), ...L.flatMap(l => l.iq.map(x => ({g: l.name, q: x.q, a: x.a})))];
 function interview() {
   const all = pqs(), Q = all[pq], dk = 'draft:' + hashId(Q.q), gs = [...new Set(all.map(x => x.g))];
   ctl?.abort();
@@ -294,9 +298,9 @@ function interview() {
 }
 
 /* ---------- Điều hướng ---------- */
-const VIEWS = {home, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
+const VIEWS = {home, lab: Lab.page, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
 function route() {
-  Clip.stop(); const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
+  Clip.stop(); Lab.stop(); const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
   l ? lesson(l, at) : (VIEWS[h] || home)(at);
   const cur = VIEWS[h] && h !== 'kiem-tra' ? h : 'home';
   $$('.top a').forEach(a => a.hash === '#' + cur ? (a.setAttribute('aria-current', 'page'), a.parentElement.scrollLeft = a.offsetLeft - 60) : a.removeAttribute('aria-current'));
@@ -329,6 +333,6 @@ async function cloud() {
   } catch {}
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=3'), load('clips.json?v=3').catch(() => ({}))]).then(([d, c]) => { L = d; C = c; route(); cloud(); })
+Promise.all([load('lessons.json?v=5'), load('clips.json?v=5').catch(() => ({}))]).then(async ([d, c]) => { L = d; C = c; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
   .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }
