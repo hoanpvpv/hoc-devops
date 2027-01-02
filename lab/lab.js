@@ -8,11 +8,11 @@ const chayDuoc = () => !COI_MAY.test(location.hostname) && location.protocol !==
 const that = l => l.may !== 'gia', xong = l => !!H.get('tl:' + l.id);
 
 // Trang đầu chỉ cần danh sách (ds.json). Đề bài tới khi mở một lab, còn máy mô phỏng chỉ tải khi lab đó dùng tới.
-async function init(h) { H = h; THAT = await fetch('lab/ds.json?v=13').then(r => r.json()).catch(() => []); }
+async function init(h) { H = h; THAT = await fetch('lab/ds.json?v=14').then(r => r.json()).catch(() => []); }
 const xep = () => { const tt = H.L().map(l => l.id); ALL = THAT.sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); };
 const gop = a => a.forEach(x => Object.assign(ALL.find(l => l.id === x.id) || {}, x)), lan = {}, mot1 = (k, f) => lan[k] ??= f().catch(e => { delete lan[k]; throw e; });
-const deThat = () => mot1('that', () => fetch('lab/that.json?v=13').then(r => { if (!r.ok) throw new Error('that.json'); return r.json(); }).then(gop));
-const deGia = () => mot1('gia', () => js('lab/may.js?v=13').then(() => js('lab/gia-lap.js?v=13')).then(() => gop(LABS)));
+const deThat = () => mot1('that', () => fetch('lab/that.json?v=14').then(r => { if (!r.ok) throw new Error('that.json'); return r.json(); }).then(gop));
+const deGia = () => mot1('gia', () => js('lab/may.js?v=14').then(() => js('lab/gia-lap.js?v=14')).then(() => gop(LABS)));
 const chiTiet = () => deThat();
 const cua = id => ALL.filter(l => l.bai === id);
 const dem = () => [ALL.filter(xong).length, ALL.length];
@@ -80,7 +80,7 @@ async function nap(v) { css('lab/xterm.css'); await js('lab/xterm.js'); await js
 let ke = null; const keMay = () => ke ??= fetch('may/may.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('may.json'); return r.json(); }).catch(e => { ke = null; throw e; });
 const kichThuoc = async m => { try { return Math.round((await keMay()).may[m].mb); } catch { return 0; } };
 // Máy ảo đọc đĩa từng file một, mỗi file là một lượt đi về. Danh sách ghi sẵn lúc kiểm thử cho phép tải trước cùng lúc vào bộ nhớ đệm của trình duyệt.
-const tepTruoc = () => mot1('tep', () => fetch('lab/tep.json?v=13').then(r => r.json()));
+const tepTruoc = () => mot1('tep', () => fetch('lab/tep.json?v=14').then(r => r.json()));
 const nhe = () => !navigator.connection?.saveData;
 const laySan = a => Promise.all(a.map(u => fetch(u, {priority: 'low'}).then(r => r.arrayBuffer()).catch(() => {})));
 async function taiSan(l, khuc) { try { const t = await tepTruoc(), [a, b] = (t.lab[l.id] || [[], []]); await laySan((khuc ? b : a).map(i => `may/f/${t.f[i]}.bin.zst`)); } catch {} }

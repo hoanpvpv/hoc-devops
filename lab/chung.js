@@ -8,6 +8,17 @@ const MAY = {
 };
 const DAU = `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 SYSTEMD_PAGER= PAGER=cat HOME=/root; cd /root
 [ -e /etc/sudoers.d/lab ] || { echo 'Defaults !use_pty' > /etc/sudoers.d/lab; echo '\\pset pager off' >> /etc/postgresql-common/psqlrc; printf '[core]\\n\\tpager = less -FRX\\n' >> /etc/gitconfig; } 2>/dev/null  # để dán nhiều dòng lệnh mà không bị sudo, psql hay git nuốt mất
+[ -e /run/lab-nhanh ] || { : > /run/lab-nhanh
+# psql của Debian là một script Perl bọc ngoài, mất thêm hơn một giây mỗi lần gọi, nên trỏ thẳng tới chương trình thật
+for x in psql createdb dropdb createuser pg_dump pg_restore; do b=/usr/lib/postgresql/15/bin/$x; [ -x $b ] && ln -sf $b /usr/bin/$x; done
+[ -d /run/may ] && cat > /usr/local/bin/tren <<'TREN'
+#!/bin/bash
+# tren <máy> <lệnh>: chạy lệnh trong một máy của cụm mà không cần ssh (bộ chấm dùng lệnh này)
+m=$1; shift; f=/run/may/$m.pid
+{ read -r p < $f && read -r c < /proc/$p/comm && [ "$c" = systemd ]; } 2>/dev/null || { p=$(systemctl show -p MainPID --value "may@$m") && [ "\${p:-0}" -gt 1 ] && p=$(pgrep -P "$p" -x systemd | head -1) && [ -n "$p" ] || { echo "máy $m chưa chạy" >&2; exit 97; }; echo $p > $f; }
+exec nsenter -t "$p" -m -u -i -n -p -C -r -w -- /bin/bash -c "$*"
+TREN
+} 2>/dev/null
 ma() { curl -sk -o /dev/null -m "\${T:-5}" -w '%{http_code}' "$@"; }
 ma3() { ip netns exec khach curl -s -o /dev/null -m "\${T:-4}" -w '%{http_code}' --interface "$@"; }
 `;

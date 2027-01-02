@@ -151,8 +151,8 @@ const PART = {
 /* ---------- Tải dần: trang đầu chỉ cần phần khung, chữ của từng bài tới khi cần ---------- */
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
 const motLan = {}, tai1 = (k, f) => motLan[k] ??= f().catch(e => { delete motLan[k]; throw e; });
-const som = {}, taiBai = l => tai1('bai/' + l.id, () => (som[l.id] || load(`bai/${l.id}.json?v=13`)).catch(() => load(`bai/${l.id}.json?v=13`)).then(d => Object.assign(l, d)));
-const taiClip = () => tai1('clip', () => load('clips.json?v=13').then(c => { C = c; })), taiBatDau = () => tai1('batdau', () => load('bat-dau.json?v=13').then(b => { batdau = b; }));
+const som = {}, taiBai = l => tai1('bai/' + l.id, () => (som[l.id] || load(`bai/${l.id}.json?v=14`)).catch(() => load(`bai/${l.id}.json?v=14`)).then(d => Object.assign(l, d)));
+const taiClip = () => tai1('clip', () => load('clips.json?v=14').then(c => { C = c; })), taiBatDau = () => tai1('batdau', () => load('bat-dau.json?v=14').then(b => { batdau = b; }));
 let cho = false; // đang chờ chữ về thì chưa ghi lại chỗ đang đọc
 const doi = (p, o) => { const h = location.hash; cho = true; o.innerHTML = '<p class="mute" id="dangtai">Đang tải phần này…</p>';
   p.then(() => { if (location.hash === h) route(); }, () => { if (location.hash === h && $('#dangtai')) { o.innerHTML = '<p>Chưa tải được phần này. Bạn kiểm tra kết nối mạng rồi thử lại.</p><button class="go" id="thulai">Thử lại</button>'; $('#thulai').onclick = route; } }); };
@@ -376,7 +376,7 @@ async function cloud() {
       if (first && (dirty || Object.keys(S).some(k => !remote[k] || S[k][1] > remote[k][1]))) pushDb(); }, () => say('Chưa đồng bộ được. Tiến độ vẫn còn trong trình duyệt này.'));
   } catch {}
 }
-const dau = location.hash.slice(1).split('/')[0]; if (/^[a-z0-9]+$/.test(dau) && !Object.hasOwn(VIEWS, dau)) { som[dau] = load(`bai/${dau}.json?v=13`); som[dau].catch(() => {}); }
-Promise.all([load('lessons.json?v=13'), Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set, doi})]).then(([d]) => { L = d; Lab.xep(); route(); cloud(); setTimeout(taiTruoc, 1500); })
+const dau = location.hash.slice(1).split('/')[0]; if (/^[a-z0-9]+$/.test(dau) && !Object.hasOwn(VIEWS, dau)) { som[dau] = load(`bai/${dau}.json?v=14`); som[dau].catch(() => {}); }
+Promise.all([load('lessons.json?v=14'), Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set, doi})]).then(([d]) => { L = d; Lab.xep(); route(); cloud(); setTimeout(taiTruoc, 1500); })
   .catch(e => { console.error(e); V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }
