@@ -11,5 +11,6 @@ const DAU = `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin
 ma() { curl -sk -o /dev/null -m "\${T:-5}" -w '%{http_code}' "$@"; }
 ma3() { ip netns exec khach curl -s -o /dev/null -m "\${T:-4}" -w '%{http_code}' --interface "$@"; }
 `;
-const cham = l => DAU + l.viec.map(v => `if ( ${v[1]}\n) >/dev/null 2>&1; then echo 1; else echo 0; fi`).join('\n');
+// Cả bài chấm trong một lượt gửi, vì mỗi lượt tốn thêm 0,2 tới 1 giây. Xong việc nào máy báo ngay việc đó: byte 3 rồi tới 0 hoặc 1.
+const cham = l => DAU + l.viec.map(v => `if ( ${v[1]}\n) >/dev/null 2>&1; then k=1; else k=0; fi; echo $k; printf '\\003%s' $k > /dev/ttyS1`).join('\n');
 if (typeof module !== 'undefined') module.exports = {MAY, DAU, cham};

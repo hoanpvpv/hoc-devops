@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V = $('#v'), KEY = 'cv-devops-v1', DAY = 864e5, TEN = document.title;
-let L = [], C = {}, S = {}, batdau = '', sample = null, pushDb = () => {};
+let L = [], C = null, S = {}, batdau = null, sample = null, pushDb = () => {};
 
 /* ---------- Tiến độ: mỗi khóa giữ [giá trị, thời điểm], bản mới hơn thắng ---------- */
 // dữ liệu đọc từ ngoài vào có thể hỏng, nên chỉ giữ những mục đúng dạng
@@ -97,7 +97,7 @@ function home() {
     ${due ? `<li><p><b>Ôn ${due} thẻ đến hạn</b><br><span class="mute">Lấy từ nhiều bài khác nhau, khoảng ${Math.max(1, Math.round(due / 3))} phút</span></p><a class="btn" href="#on-tap">Ôn ngay</a></li>` : ''}
     ${n ? '' : `<li><p><b>Bắt đầu từ số 0</b><br><span class="mute">Dành cho người chưa biết gì: website chạy ra sao, DevOps làm việc gì. Khoảng 15 phút</span></p><a class="btn" href="#bat-dau">Đọc trước</a></li>`}
     <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 6).map(s => s[1].toLowerCase()).join(', ')}. Các phần đào sâu, chuyên sâu và phỏng vấn nên để dành cho lần học lại. <a href="#cach-hoc">Xem lý do của thứ tự này</a>, hoặc tra từ lạ trong <a href="#tu-dien">từ điển thuật ngữ</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
-  <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${Lab.dem().join('/')} lab trên trang, ${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
+  <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${Lab.dem().join('/')} lab trên trang, ${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C || {}).length} clip đã xem.</p>
   <label for="hours">Số giờ học mỗi ngày</label><input type="range" id="hours" min="1" max="8" value="${get('hours') || 3}"><p id="plan"></p></div></section>
   <section class="labbox" style="margin-top:28px"><h2>Thực hành ngay trên trình duyệt</h2><p>Có ${Lab.dem()[1]} lab mở sẵn những máy đang gặp sự cố để bạn sửa, phần lớn là máy Linux thật chạy trong tab này nên bạn không phải cài gì.</p><p><a class="btn go" href="#lab">Xem các lab</a></p></section>
   <h2>Lộ trình sáu chặng</h2><p style="max-width:70ch">Học lần lượt sẽ dễ theo dõi nhất, vì các bài sau dùng lại những gì đã làm ở chặng trước. Nếu sắp có buổi phỏng vấn, bạn có thể mở thẳng bài mình cần. Cuối mỗi chặng có một bài kiểm tra ngắn trộn câu hỏi của cả chặng.</p>
@@ -148,12 +148,25 @@ const PART = {
   cs: l => `<p class="mute">Phần này dài khoảng ${l.csm} phút và dành cho lúc bạn đã làm xong lab. Nó giải thích cơ chế phía sau những gì bạn vừa dùng, để trả lời được khi người phỏng vấn hỏi tiếp "vì sao" lần thứ hai và thứ ba. Mỗi lần bạn đọc một hai mục là đủ.</p>${toc}${md(l.cs, l.id)}<h2>Câu hỏi cho phần Chuyên sâu</h2><p class="mute">Những câu này khó hơn phần Nhớ lại. Câu sai sẽ vào phần Ôn thẻ của hôm nay.</p>${hoi(l, l.nq, l.nd)}`,
   pv: l => `<h2>Câu hỏi phỏng vấn về bài này</h2><p class="mute">Bạn nói thành tiếng câu trả lời của mình trước rồi mới mở câu trả lời mẫu. Câu mẫu dùng để kiểm tra xem bạn còn thiếu ý nào, nên bạn không cần học thuộc nó.</p>${cauPv(l.iq.slice(0, l.np))}<h2>Khi người phỏng vấn hỏi sâu hơn</h2><p class="mute">Các câu này dựa vào phần <a href="#${l.id}/cs">Chuyên sâu</a>.</p>${cauPv(l.iq.slice(l.np))}<p><a class="btn" href="#phong-van">Tập trả lời và ghi lại</a></p>`
 };
+/* ---------- Tải dần: trang đầu chỉ cần phần khung, chữ của từng bài tới khi cần ---------- */
+const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
+const motLan = {}, tai1 = (k, f) => motLan[k] ??= f().catch(e => { delete motLan[k]; throw e; });
+const som = {}, taiBai = l => tai1('bai/' + l.id, () => (som[l.id] || load(`bai/${l.id}.json?v=13`)).catch(() => load(`bai/${l.id}.json?v=13`)).then(d => Object.assign(l, d)));
+const taiClip = () => tai1('clip', () => load('clips.json?v=13').then(c => { C = c; })), taiBatDau = () => tai1('batdau', () => load('bat-dau.json?v=13').then(b => { batdau = b; }));
+let cho = false; // đang chờ chữ về thì chưa ghi lại chỗ đang đọc
+const doi = (p, o) => { const h = location.hash; cho = true; o.innerHTML = '<p class="mute" id="dangtai">Đang tải phần này…</p>';
+  p.then(() => { if (location.hash === h) route(); }, () => { if (location.hash === h && $('#dangtai')) { o.innerHTML = '<p>Chưa tải được phần này. Bạn kiểm tra kết nối mạng rồi thử lại.</p><button class="go" id="thulai">Thử lại</button>'; $('#thulai').onclick = route; } }); };
+async function taiTruoc() { // lúc rảnh thì tải sẵn phần còn lại để bấm sang là có ngay
+  const c = navigator.connection; if (c?.saveData || /2g/.test(c?.effectiveType || '')) return; const h = L.findIndex(l => l.id === location.hash.slice(1).split('/')[0]);
+  for (const f of [...L.slice(h + 1), ...L.slice(0, h + 1)].map(l => () => taiBai(l)).concat(taiClip, taiBatDau, Lab.chiTiet)) { await new Promise(r => (self.requestIdleCallback || setTimeout)(r)); await f().catch(() => {}); }
+}
 function lesson(l, at) {
-  const i = L.indexOf(l), nx = L[i + 1], k = STEPS.findIndex(s => s[0] === at), dang = STEPS.slice(1).some(([s]) => stepDone(l, s)), /* ai đang học dở thì không bị kéo về phần Nền tảng */ todo = STEPS.findIndex(([s]) => !stepDone(l, s) && !(dang && s === 'nen')), cur = k >= 0 ? k : get('done:' + l.id) ? 0 : Math.max(todo, 0), key = STEPS[cur][0], nk = STEPS[cur + 1];
+  const i = L.indexOf(l), nx = L[i + 1], k = STEPS.findIndex(s => s[0] === at), dang = STEPS.slice(1).some(([s]) => stepDone(l, s)), /* ai đang học dở thì không bị kéo về phần Nền tảng */ todo = STEPS.findIndex(([s]) => !stepDone(l, s) && !(dang && s === 'nen')), cur = k >= 0 ? k : get('done:' + l.id) ? 0 : Math.max(todo, 0), key = STEPS[cur][0], nk = STEPS[cur + 1], thieu = key === 'xem' ? !C : ['nen', 'hieu', 'sau', 'cs'].includes(key) && l.hieu === undefined;
   const head = () => STEPS.map(([s, t], n) => `<a href="#${l.id}/${s}" class="${stepDone(l, s) ? 'v' : ''}" ${n === cur ? 'aria-current="step"' : ''}>${t}</a>`).join('');
   V.innerHTML = `<header class="lh"><div class="w g"><div><p><a href="#home">Lộ trình</a>, chặng ${l.stage}: ${STAGES[l.stage - 1][0]}</p><h1>${esc(l.name)}<small>${esc(l.sub)}</small></h1>${cur > 1 ? '' : `<p>${inl(l.lead)}</p>`}</div>${HINH.nha(l.stage - 1, lit(l.stage - 1))}</div></header>
-  <nav class="steps" aria-label="Các bước của bài"><div class="w scroll">${head()}</div></nav><article class="w art">${PART[key](l)}
+  <nav class="steps" aria-label="Các bước của bài"><div class="w scroll">${head()}</div></nav><article class="w art">${thieu ? '<div id="than"></div>' : PART[key](l)}
   <div class="toi">${nk ? `<a class="btn go" id="tiep" href="#${l.id}/${nk[0]}">Tiếp: ${nk[1]}</a>` : nx ? `<a class="btn go" id="tiep" href="#${nx.id}">Bài sau: ${esc(nx.name)}</a>` : '<a class="btn go" id="tiep" href="#phong-van">Tập phỏng vấn</a>'}<button id="done"></button></div></article>`;
+  if (thieu) { $('.toi').hidden = true; doi(key === 'xem' ? taiClip() : taiBai(l), $('#than')); }
   const bar = $('.steps .w'), tick = () => { bar.innerHTML = head(); }, on = $('.steps [aria-current]'); bar.scrollLeft = on.offsetLeft - 60;
   $('#tiep').onclick = () => { if (['nen', 'hieu', 'sau', 'cs', 'pv'].includes(key) && !get(`${key}:${l.id}`)) set(`${key}:${l.id}`, 1); };
   if ($('#thu')) $('#thu').onclick = () => $('#tu-thu').scrollIntoView();
@@ -318,7 +331,7 @@ function interview() {
 
 /* ---------- Điều hướng ---------- */
 const suThat = () => { V.innerHTML = `<div class="w art"><h1>Bài học xương máu có thật</h1><p>Đây là những sự cố đã xảy ra, kể lại theo báo cáo của chính nơi gặp nạn hoặc nguồn được dẫn ở từng chuyện. Bạn nên chọn hai ba chuyện để kể lại bằng lời của mình, vì khi phỏng vấn, một ví dụ có thật giúp câu trả lời đáng tin hơn nhiều so với định nghĩa.</p>${toc}${L.map(l => `<h2>${esc(l.name)}</h2>${mau(l.xm)}<p><a href="#${l.id}/hieu">Học bài ${esc(l.name)}</a></p>`).join('')}</div>`; mucLuc(); };
-const batDau = () => { V.innerHTML = `<div class="w art"><h1>Bắt đầu từ số 0</h1>${toc}${md(batdau, 'bat-dau')}<div class="toi"><a class="btn go" href="#lab/nen-dong-lenh">Gõ những lệnh đầu tiên</a><a class="btn" href="#linux/nen">Vào bài Linux</a></div></div>`; mucLuc(); };
+const batDau = () => { if (!batdau) { V.innerHTML = '<div class="w art"><h1>Bắt đầu từ số 0</h1><div id="than"></div></div>'; return doi(taiBatDau(), $('#than')); } V.innerHTML = `<div class="w art"><h1>Bắt đầu từ số 0</h1>${toc}${md(batdau, 'bat-dau')}<div class="toi"><a class="btn go" href="#lab/nen-dong-lenh">Gõ những lệnh đầu tiên</a><a class="btn" href="#linux/nen">Vào bài Linux</a></div></div>`; mucLuc(); };
 const khongDau = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 const tuDien = () => { const thay = new Set(), a = L.flatMap(l => l.tu.map(([t, n]) => [t, n, l])).filter(([t]) => !thay.has(t.toLowerCase()) && thay.add(t.toLowerCase())) /* từ nhắc lại ở bài sau thì lấy lời giải thích của bài đầu */.sort((x, y) => x[0].localeCompare(y[0], 'vi'));
   V.innerHTML = `<div class="w art"><h1>Từ điển thuật ngữ</h1><p>${a.length} từ hay gặp, mỗi từ có một câu giải thích và đường dẫn về bài nói kỹ hơn.</p><label for="tim">Tìm một từ</label><input id="tim" type="search" autocomplete="off" placeholder="Ví dụ: container, cổng, cache"><p class="mute" id="thay" aria-live="polite"></p><div id="ds"></div></div>`;
@@ -327,9 +340,9 @@ const tuDien = () => { const thay = new Set(), a = L.flatMap(l => l.tu.map(([t, 
 const VIEWS = {home, 'bat-dau': batDau, 'tu-dien': tuDien, 'xuong-mau': suThat, lab: Lab.page, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
 // bấm Quay lại thì về đúng chỗ đang đọc, còn mở trang mới thì bắt đầu từ đầu trang
 const cuon = {}; let muc = 0; try { history.scrollRestoration = 'manual'; } catch {}
-addEventListener('scroll', () => { cuon[muc] = scrollY; }, {passive: true});
+addEventListener('scroll', () => { if (!cho) cuon[muc] = scrollY; }, {passive: true});
 function route() {
-  Clip.stop(); Lab.stop(); capNhat = null; const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
+  Clip.stop(); Lab.stop(); capNhat = null; cho = false; const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
   const co = Object.hasOwn(VIEWS, h); l ? lesson(l, at) : (co ? VIEWS[h] : home)(at);
   document.title = (l ? `${l.name}: ${$('.steps [aria-current]').textContent} | ` : co && h !== 'home' ? $('#v h1').textContent + ' | ' : '') + TEN;
   const cur = co && h !== 'kiem-tra' ? h : 'home';
@@ -363,7 +376,7 @@ async function cloud() {
       if (first && (dirty || Object.keys(S).some(k => !remote[k] || S[k][1] > remote[k][1]))) pushDb(); }, () => say('Chưa đồng bộ được. Tiến độ vẫn còn trong trình duyệt này.'));
   } catch {}
 }
-const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=12'), load('clips.json?v=12').catch(() => ({})), load('bat-dau.json?v=12').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
-  .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
+const dau = location.hash.slice(1).split('/')[0]; if (/^[a-z0-9]+$/.test(dau) && !Object.hasOwn(VIEWS, dau)) { som[dau] = load(`bai/${dau}.json?v=13`); som[dau].catch(() => {}); }
+Promise.all([load('lessons.json?v=13'), Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set, doi})]).then(([d]) => { L = d; Lab.xep(); route(); cloud(); setTimeout(taiTruoc, 1500); })
+  .catch(e => { console.error(e); V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }
