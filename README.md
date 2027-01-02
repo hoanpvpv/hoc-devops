@@ -4,7 +4,7 @@ Khóa học tiếng Việt gồm 22 bài. Mỗi bài mở đầu bằng phần n
 Xem tại https://hoanpvpv.github.io/hoc-devops/
 
 ## Lab chạy trong trình duyệt
-- 50 lab mở một máy Debian 12 thật bằng [v86](https://github.com/copy/v86), có sẵn Nginx, PostgreSQL, Docker, Keepalived, FRR, Ansible, Prometheus và Alertmanager. Máy chạy hoàn toàn trong tab, không có máy chủ nào phía sau.
+- 53 lab mở một máy Debian 12 thật bằng [v86](https://github.com/copy/v86), có sẵn Nginx, PostgreSQL, Docker, Keepalived, FRR, Ansible, Prometheus và Alertmanager. Máy chạy hoàn toàn trong tab, không có máy chủ nào phía sau.
 - 6 lab về AWS, Kubernetes, Cisco và Windows là mô phỏng, viết trong `lab/may.js` và `lab/gia-lap.js`.
 - `may/` chứa ảnh máy đã đóng gói: `may.json` là danh mục, các file `.bin` là trạng thái RAM chia thành phần 24 MB, `f/` là các file trên đĩa và chỉ được tải khi máy cần đọc.
 

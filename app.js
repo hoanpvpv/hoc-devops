@@ -364,6 +364,6 @@ async function cloud() {
   } catch {}
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=9'), load('clips.json?v=9').catch(() => ({})), load('bat-dau.json?v=9').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
+Promise.all([load('lessons.json?v=10'), load('clips.json?v=10').catch(() => ({})), load('bat-dau.json?v=10').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
   .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }
