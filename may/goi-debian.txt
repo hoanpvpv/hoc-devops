@@ -305,3 +305,5 @@ vim-tiny 2:9.0.1378-2+deb12u2
 wget 1.21.3-1+deb12u1
 zlib1g 1:1.2.13.dfsg-1+deb12u1
 zstd 1.5.4+dfsg2-5+deb12u1
+
+mariadb-server 10.11.19-0+deb12u1

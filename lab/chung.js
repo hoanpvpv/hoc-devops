@@ -4,6 +4,7 @@ const MAY = {
   cum: {ram: 320, ten: 'cụm lb1, lb2, app1, app2 và một máy bàn'},
   docker: {ram: 640, ten: 'một máy Debian 12 có Docker'},
   giamsat: {ram: 512, ten: 'một máy có Prometheus và Alertmanager'},
+  mysql: {ram: 320, ten: 'một máy Debian 12 có MariaDB'},
 };
 const DAU = `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 SYSTEMD_PAGER= PAGER=cat HOME=/root; cd /root
 [ -e /etc/sudoers.d/lab ] || { echo 'Defaults !use_pty' > /etc/sudoers.d/lab; echo '\\pset pager off' >> /etc/postgresql-common/psqlrc; printf '[core]\\n\\tpager = less -FRX\\n' >> /etc/gitconfig; } 2>/dev/null  # để dán nhiều dòng lệnh mà không bị sudo, psql hay git nuốt mất

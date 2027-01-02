@@ -7,7 +7,7 @@ const KHO = ['Làm quen', 'Dễ', 'Vừa', 'Khó'], TRANG = 'https://hoanpvpv.gi
 const chayDuoc = () => !COI_MAY.test(location.hostname) && location.protocol !== 'about:' && location.origin !== 'null';
 const that = l => l.may !== 'gia', xong = l => !!H.get('tl:' + l.id);
 
-async function init(h) { H = h; const r = await fetch('lab/that.json?v=10').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
+async function init(h) { H = h; const r = await fetch('lab/that.json?v=11').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
 const cua = id => ALL.filter(l => l.bai === id);
 const dem = () => [ALL.filter(xong).length, ALL.length];
 
@@ -89,7 +89,7 @@ async function mayThat(l, bao, con) {
   const b = await taiMay(l.may, bao); if (!con()) return; bao('Đang đánh thức máy…'); const url = URL.createObjectURL(b), k = await keMay();
   const e = new V86({wasm_path: 'may/v86.wasm', bios: {url: 'may/seabios.bin'}, vga_bios: {url: 'may/vgabios.bin'}, memory_size: MAY[l.may].ram * 2 ** 20, vga_memory_size: 2 * 2 ** 20, uart1: true, screen_dummy: true, disable_speaker: true, disable_keyboard: true, disable_mouse: true, autostart: false, filesystem: {basefs: {url: 'may/' + k.fs}, baseurl: 'may/f/'}, initial_state: {url: url + '#.zst'}});
   const cho = new Map(); let buf = '', id = 0, ra = [], hen = 0, hien = false, t, f; const td = new TextDecoder(), te = new TextEncoder();
-  const m = {ten: {goc: 'web1', cum: 'may-ban', docker: 'dock1', giamsat: 'mon1'}[l.may] + ', Debian 12', stop() { m.bo?.(); try { e.stop(); e.destroy?.(); } catch {} cho.forEach(x => x[1](new Error('dừng'))); URL.revokeObjectURL(url); }};
+  const m = {ten: {goc: 'web1', cum: 'may-ban', docker: 'dock1', giamsat: 'mon1', mysql: 'db1'}[l.may] + ', Debian 12', stop() { m.bo?.(); try { e.stop(); e.destroy?.(); } catch {} cho.forEach(x => x[1](new Error('dừng'))); URL.revokeObjectURL(url); }};
   e.add_listener('serial1-output-byte', x => { if (x === 1) buf = ''; else if (x === 2) { const [i, r, s] = buf.split(' '); cho.get(i)?.[0]({code: +r, out: td.decode(Uint8Array.from(atob(s || ''), c => c.charCodeAt(0)))}); cho.delete(i); } else buf += String.fromCharCode(x); });
   const sh = (c, ms = 90000) => new Promise((ok, no) => { const i = 'w' + ++id, h = setTimeout(() => { cho.delete(i); no(new Error('quá giờ')); }, ms); cho.set(i, [r => { clearTimeout(h); ok(r); }, x => { clearTimeout(h); no(x); }]); const d = te.encode(c); let s = ''; for (const x of d) s += String.fromCharCode(x); e.serial_send_bytes(1, te.encode(`${i} ${btoa(s)}\n`)); });
   m.sh = sh; m.go = d => { if (m.ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); m.ctrl(); } e.serial_send_bytes(0, te.encode(d)); };
