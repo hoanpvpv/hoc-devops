@@ -3,22 +3,23 @@
 const Lab = (() => {
 let H = null, THAT = [], GIA = [], ALL = [], may = null, luot = 0;
 const $ = s => document.querySelector(s), nghi = ms => new Promise(r => setTimeout(r, ms));
-const KHO = ['', 'Dễ', 'Vừa', 'Khó'], TRANG = 'https://hoanpvpv.github.io/hoc-devops/', COI_MAY = /^(claude\.ai|.*\.claude\.ai|.*claudeusercontent\.com)$/;
+const KHO = ['Làm quen', 'Dễ', 'Vừa', 'Khó'], TRANG = 'https://hoanpvpv.github.io/hoc-devops/', COI_MAY = /^(claude\.ai|.*\.claude\.ai|.*claudeusercontent\.com)$/;
 const chayDuoc = () => !COI_MAY.test(location.hostname) && location.protocol !== 'about:' && location.origin !== 'null';
 const that = l => l.may !== 'gia', xong = l => !!H.get('tl:' + l.id);
 
-async function init(h) { H = h; const r = await fetch('lab/that.json?v=5').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
+async function init(h) { H = h; const r = await fetch('lab/that.json?v=7').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
 const cua = id => ALL.filter(l => l.bai === id);
 const dem = () => [ALL.filter(xong).length, ALL.length];
 
 const dong = l => `<li><a href="#lab/${l.id}"><i class="den ${xong(l) ? 'lit' : ''}"></i><b>${H.esc(l.ten)}</b><small>${KHO[l.kho]}, khoảng ${l.phut} phút, ${that(l) ? 'máy Linux thật' : 'mô phỏng'}</small><span class="t">${xong(l) ? 'Đã giải' : ''}</span></a></li>`;
-const hop = id => { const a = cua(id); return a.length ? `<section class="labbox"><h2>Lab làm ngay trên trang</h2><p>Bạn không cần cài gì. Trang mở sẵn một máy đang có lỗi, bạn sửa ngay trong terminal rồi bấm kiểm tra.</p><ul class="les">${a.map(dong).join('')}</ul></section>` : ''; };
+const hop = id => { const a = cua(id); return a.length ? `<section class="labbox"><h2>Lab làm ngay trên trang</h2><p>Bạn không cần cài gì. Trang mở sẵn một máy, bạn gõ lệnh ngay trong terminal rồi bấm kiểm tra. Lab làm quen chỉ dẫn từng bước, còn các lab khác là một sự cố để bạn tự tìm.</p><ul class="les">${a.map(dong).join('')}</ul></section>` : ''; };
 
 function list() {
   const L = H.L(), [d, n] = dem(), nt = ALL.filter(that).length;
   H.V.innerHTML = `<div class="w art"><h1>Lab thực hành trên trình duyệt</h1><p class="lead">Mỗi lab là một sự cố đang chờ bạn xử lý. Bạn gõ lệnh trong terminal, sửa cho tới khi hệ thống hoạt động lại, rồi để trang tự kiểm tra kết quả.</p>
   <p>${nt} lab dùng một máy Debian 12 thật, chạy ngay trong tab trình duyệt của bạn. Nginx, PostgreSQL, Docker, Keepalived hay Prometheus trong đó đều là chương trình thật, nên bạn có thể làm hỏng thoải mái rồi bấm làm lại. ${n - nt} lab về AWS, Kubernetes, Cisco và Windows là mô phỏng, vì những hệ thống đó không chạy được trong trình duyệt, và máy mô phỏng chỉ hiểu những lệnh thường dùng.</p>
   <p class="mute">Bạn đã giải ${d}/${n} lab. Lab máy thật nên làm trên máy tính, vì điện thoại có thể không đủ bộ nhớ.</p>
+  ${H.L().length ? `<h2>Mới bắt đầu thì làm những lab này trước</h2><p>Các lab làm quen chỉ dẫn từng lệnh và không có lỗi nào phải tìm.</p><ul class="les">${ALL.filter(l => l.kho === 0).map(dong).join('')}</ul>` : ''}
   ${H.STAGES.map((s, i) => { const b = L.filter(l => l.stage === i + 1 && cua(l.id).length); return b.length ? `<h2>${H.esc(s[0])}</h2>${b.map(l => `<h3 class="tenbai"><a href="#${l.id}">${H.esc(l.name)}</a></h3><ul class="les">${cua(l.id).map(dong).join('')}</ul>`).join('')}` : ''; }).join('')}</div>`;
 }
 

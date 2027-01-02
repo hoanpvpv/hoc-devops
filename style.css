@@ -123,3 +123,7 @@ label.chk.opt{max-width:none;padding:13px 18px;border:2px solid var(--line);bord
 .goi{background:var(--y2);border-radius:12px;padding:13px 18px 1px;margin:14px 0}#cach,#giai{margin-top:16px}#cach details,.labbox p{max-width:70ch}#hoc{background:var(--sky);border-radius:18px;padding:4px clamp(18px,3vw,28px) 24px;margin-top:22px}
 .labbox{background:var(--sky);border-radius:18px;padding:6px clamp(14px,2.5vw,26px) 14px;margin:0 0 30px}.labbox h2{margin-top:18px}.labbox .les a:hover{background:#fff}.tenbai{margin:20px 0 0}
 @media(max-width:1000px){.lab2{grid-template-columns:minmax(0,1fr)}.man{position:static}#tmx{height:60vh}}
+.vs{background:var(--sky);border-radius:14px;padding:16px 20px 4px;margin:0 0 24px}.vs p{max-width:66ch;margin:0 0 12px}.vs b{color:var(--ink)}
+.xm{border:2px solid var(--line);border-radius:18px;padding:20px clamp(18px,3vw,30px) 8px;margin:0 0 20px}.xm h3{margin:0 0 4px}.xm p{max-width:66ch}
+.tu{margin:0 0 24px}.tu div{padding:12px 0;border-bottom:2px solid var(--line)}.tu dt{font-weight:700}.tu dd{margin:2px 0 0;max-width:66ch}#thu{display:inline;min-height:0;padding:0;font:inherit;font-weight:600;text-decoration:underline}
+#tim{margin:10px 0 14px}

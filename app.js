@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V = $('#v'), KEY = 'cv-devops-v1', DAY = 864e5;
-let L = [], C = {}, S = {}, sample = null, pushDb = () => {};
+let L = [], C = {}, S = {}, batdau = '', sample = null, pushDb = () => {};
 
 /* ---------- Tiến độ: mỗi khóa giữ [giá trị, thời điểm], bản mới hơn thắng ---------- */
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -31,6 +31,7 @@ function md(src, id) {
     else if (s.startsWith('>> ')) { const r = take(x => x.startsWith('>> ')).map(x => x.slice(3)), all = r.join(' ');
       o.push(`<aside class="story"><div class="f">${/Minh/.test(all) ? HINH.mat('m') : ''}${/Thảo/.test(all) ? HINH.mat('t') : ''}</div>${r.map(x => `<p>${inl(x)}</p>`).join('')}</aside>`); }
     else if (s.startsWith('?? ')) { const [q, x] = s.slice(3).split(' || '); o.push(`<details class="noi"><summary><b>Dừng lại và thử tự giải thích</b><span>${inl(q)}</span><i>Xem câu trả lời gợi ý</i></summary><p>${inl(x)}</p></details>`); i++; }
+    else if (s.startsWith('!? ')) { const [q, x] = s.slice(3).split(' || '); o.push(`<aside class="vs"><p><b>${inl(q)}</b></p><p>${inl(x)}</p></aside>`); i++; }
     else if (s.startsWith('~> ')) { o.push(`<ol class="flow">${s.slice(3).split(' | ').map(x => `<li><span>${inl(x)}</span></li>`).join('')}</ol>`); i++; }
     else if (s.startsWith('| ')) { const r = take(x => x.startsWith('| ')).map(x => x.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim()));
       o.push(`<div class="scroll"><table><thead><tr>${r[0].map(c => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${r.slice(1).map(x => `<tr>${x.map(c => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); }
@@ -75,9 +76,9 @@ const STAGES = [
 const KT = 8, KT_DAT = 7; // số câu của bài kiểm tra cuối chặng, số câu đúng để coi là vững
 const ofStage = i => L.filter(l => l.stage === i + 1), lit = i => ofStage(i).map(l => !!get('done:' + l.id));
 function plan() {
-  const h = +get('hours') || 3, left = L.filter(l => !get('done:' + l.id)).reduce((s, l) => s + l.min, 0) / 60, d = Math.ceil(left / h);
+  const h = +get('hours') || 3, left = L.filter(l => !get('done:' + l.id)).reduce((s, l) => s + l.min + (stepDone(l, 'nen') ? 0 : l.nm), 0) / 60, d = Math.ceil(left / h);
   const end = new Date(); end.setDate(end.getDate() + Math.max(d - 1, 0));
-  $('#plan').innerHTML = left ? `Nếu học ${h} giờ mỗi ngày, bạn sẽ xong phần chính sau <b>${d} ngày</b>, khoảng ${end.toLocaleDateString('vi-VN', {day: 'numeric', month: 'numeric', year: 'numeric'})}. Phần đào sâu không tính trong số này.` : 'Bạn đã học hết các bài. Từ giờ mỗi ngày bạn dành ít phút ôn thẻ và tập trả lời phỏng vấn.';
+  $('#plan').innerHTML = left ? `Nếu học ${h} giờ mỗi ngày, bạn sẽ xong phần nền tảng và phần chính sau <b>${d} ngày</b>, khoảng ${end.toLocaleDateString('vi-VN', {day: 'numeric', month: 'numeric', year: 'numeric'})}. Phần đào sâu không tính trong số này.` : 'Bạn đã học hết các bài. Từ giờ mỗi ngày bạn dành ít phút ôn thẻ và tập trả lời phỏng vấn.';
 }
 function home() {
   const next = L.find(l => !get('done:' + l.id)) || L[0], n = doneN(), due = dueCards().length;
@@ -85,9 +86,10 @@ function home() {
   V.innerHTML = `<section class="hero"><div class="w"><div class="hd"><h1>Học DevOps theo từng dòng trong CV</h1>
   <p>Bạn sẽ đi cùng Minh, một thực tập sinh mới vào nghề, và chị Thảo, người hướng dẫn, qua 22 bài về cách giữ cho một ứng dụng đặt món luôn hoạt động. Mỗi ô cửa sổ dưới đây là một bài, và nó sáng đèn khi bạn học xong bài đó.</p></div>
   <ol class="street">${STAGES.map((s, i) => `<li><a href="#chang-${i + 1}" data-ch="${i + 1}">${HINH.nha(i, lit(i))}<span><b>${s[0]}</b><small>${lit(i).filter(Boolean).length}/${lit(i).length} bài đã sáng</small></span></a></li>`).join('')}</ol></div></section>
-  <div class="w"><section class="today"><div class="a"><h2>Hôm nay học gì?</h2><p>${due ? 'Bạn nên ôn các thẻ đến hạn trước rồi mới học bài mới, vì nhớ lại đúng lúc sắp quên sẽ giúp nhớ được lâu hơn.' : n ? 'Hôm nay chưa có thẻ nào đến hạn, nên bạn có thể học tiếp bài mới.' : 'Bạn bắt đầu từ bài về Linux. Bước đầu tiên là đoán thử một câu hỏi, nên bạn chưa phải cài đặt gì.'}</p><ol>
+  <div class="w"><section class="today"><div class="a"><h2>Hôm nay học gì?</h2><p>${due ? 'Bạn nên ôn các thẻ đến hạn trước rồi mới học bài mới, vì nhớ lại đúng lúc sắp quên sẽ giúp nhớ được lâu hơn.' : n ? 'Hôm nay chưa có thẻ nào đến hạn, nên bạn có thể học tiếp bài mới.' : 'Bạn bắt đầu từ bài về Linux, và chưa phải cài đặt gì. Mỗi bài mở đầu bằng phần nền tảng cho người mới.'}</p><ol>
     ${due ? `<li><p><b>Ôn ${due} thẻ đến hạn</b><br><span class="mute">Lấy từ nhiều bài khác nhau, khoảng ${Math.max(1, Math.round(due / 3))} phút</span></p><a class="btn" href="#on-tap">Ôn ngay</a></li>` : ''}
-    <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 5).map(s => s[1].toLowerCase()).join(', ')}. Hai phần đào sâu và phỏng vấn nên để dành cho lần học lại. <a href="#cach-hoc">Xem lý do của thứ tự này</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
+    ${n ? '' : `<li><p><b>Bắt đầu từ số 0</b><br><span class="mute">Dành cho người chưa biết gì: website chạy ra sao, DevOps làm việc gì. Khoảng 15 phút</span></p><a class="btn" href="#bat-dau">Đọc trước</a></li>`}
+    <li><p><b>${esc(next.name)}</b><br><span class="mute">${esc(next.sub)}. Khoảng ${next.min} phút</span></p><a class="btn go" href="#${next.id}">${started ? 'Học tiếp' : n ? 'Vào bài' : 'Bắt đầu'}</a></li></ol><p class="mute buoc">Mỗi bài đi qua: ${STEPS.slice(0, 6).map(s => s[1].toLowerCase()).join(', ')}. Các phần đào sâu, chuyên sâu và phỏng vấn nên để dành cho lần học lại. <a href="#cach-hoc">Xem lý do của thứ tự này</a>, hoặc tra từ lạ trong <a href="#tu-dien">từ điển thuật ngữ</a></p>${HINH.nha(next.stage - 1, lit(next.stage - 1))}</div>
   <div class="b"><h2>Bài đã học</h2><p class="big">${n}/${L.length}</p><div class="bar"><i style="width:${n / L.length * 100}%"></i></div><p>${Lab.dem().join('/')} lab trên trang, ${labsD}/${labs} việc thực hành, ${L.filter(l => get('clip:' + l.id)).length}/${Object.keys(C).length} clip đã xem.</p>
   <label for="hours">Số giờ học mỗi ngày</label><input type="range" id="hours" min="1" max="8" value="${get('hours') || 3}"><p id="plan"></p></div></section>
   <section class="labbox" style="margin-top:28px"><h2>Thực hành ngay trên trình duyệt</h2><p>Có ${Lab.dem()[1]} lab mở sẵn những máy đang gặp sự cố để bạn sửa, phần lớn là máy Linux thật chạy trong tab này nên bạn không phải cài gì.</p><p><a class="btn go" href="#lab">Xem các lab</a></p></section>
@@ -117,32 +119,41 @@ function home() {
 
 /* ---------- Bài học ---------- */
 const order = q => q.o.map((_, i) => i).sort((a, b) => (q.q.length * (a + 3) * 7) % 11 - (q.q.length * (b + 3) * 7) % 11 || a - b);
-const STEPS = [['doan', 'Đoán thử'], ['xem', 'Xem clip'], ['hieu', 'Hiểu'], ['lam', 'Làm'], ['nho', 'Nhớ lại'], ['sau', 'Đào sâu'], ['pv', 'Phỏng vấn']];
+const STEPS = [['nen', 'Nền tảng'], ['doan', 'Đoán thử'], ['xem', 'Xem clip'], ['hieu', 'Hiểu'], ['lam', 'Làm'], ['nho', 'Nhớ lại'], ['sau', 'Đào sâu'], ['cs', 'Chuyên sâu'], ['pv', 'Phỏng vấn']];
 const stepDone = (l, k) => k === 'xem' ? !!get('clip:' + l.id) : k === 'lam' ? labDone(l) === labTotal(l) : !!get(k + ':' + l.id);
 const vids = l => `<h2>Video tham khảo thêm</h2><p class="mute">Đây là video của các kênh khác trên YouTube, phù hợp khi bạn muốn nghe thêm một cách giảng khác.</p>${l.vid.map(v => `<div class="vid"><p><b>${esc(v.t)}</b><br><span class="mute">${esc(v.c)}, ${v.d}, ${v.l === 'vi' ? 'tiếng Việt' : 'tiếng Anh'}</span></p><div class="row">${EMBED ? `<button data-yt="${v.v}">Xem tại đây</button>` : ''}<a class="btn" href="https://www.youtube.com/watch?v=${v.v}" target="_blank" rel="noopener">Mở YouTube</a></div></div>`).join('')}`;
 const toc = '<details id="toc"><summary>Trong phần này có gì</summary><div></div></details>';
+// các câu của phần Chuyên sâu nằm sau phần chính trong cùng một danh sách, nhờ vậy số thứ tự đã lưu không đổi
+const hoi = (l, a, b) => l.quiz.slice(a, b).map((q, n) => `<div class="q" data-q="${n + a}"><p>${inl(q.q)}</p>${order(q).map(o => `<button class="opt" data-o="${o}">${inl(q.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`).join('');
+const mau = a => a.map(v => `<article class="xm"><h3>${inl(v.ten)}</h3><p class="mute">${esc(v.khi)}. Nguồn: <a href="${v.link}" target="_blank" rel="noopener">${esc(v.noi)}</a></p><p>${inl(v.chuyen)}</p><p><b>Rút ra cho bạn:</b> ${inl(v.rut)}</p></article>`).join('');
+const cauPv = a => a.map(q => `<details><summary>${inl(q.q)}</summary><p>${inl(q.a)}</p></details>`).join('');
+const tuVung = a => `<dl class="tu">${a.map(([t, n, l]) => `<div><dt>${esc(t)}</dt><dd>${inl(n)}${l ? ` <a href="#${l.id}/nen">Bài ${esc(l.name)}</a>` : ''}</dd></div>`).join('')}</dl>`;
+const mucLuc = () => { if (!$('#toc')) return; const hs = $$('.art > h2'); $('#toc div').innerHTML = hs.map((h, n) => `<button class="jump" data-h="${n}">${h.innerHTML}</button>`).join(''); $('#toc').onclick = e => { const b = e.target.closest('[data-h]'); if (b) hs[b.dataset.h].scrollIntoView(); }; };
 const PART = {
+  nen: l => `<p>Phần này dài khoảng ${l.nm} phút và viết cho người mới hoàn toàn. Nếu bạn đã quen với chủ đề này, hãy <button class="jump" id="thu">thử trả lời ${l.quiz.length - l.nd} câu ở cuối trang</button>, đúng hết thì bạn sang bước sau luôn.</p>${toc}${md(l.nen, l.id)}<h2>Từ mới trong bài này</h2>${tuVung(l.tu)}<p class="mute">Gặp lại một từ mà không nhớ nghĩa, bạn mở <a href="#tu-dien">từ điển thuật ngữ</a>.</p><h2 id="tu-thu">Tự kiểm tra</h2><p class="mute">Trả lời sai câu nào, bạn đọc lại đúng mục đó rồi hãy đi tiếp, vì phần sau sẽ dùng tới nó.</p>${hoi(l, l.nd)}<p id="xongnen" aria-live="polite"></p>`,
   doan: l => `<h2>Bạn đoán thử câu này trước khi học</h2><p class="mute">Câu này không tính điểm. Thử trả lời trước, kể cả khi sai, sẽ giúp bạn chú ý và nhớ phần được hỏi tốt hơn.</p><div class="q" data-pre><p>${inl(l.pre.q)}</p>${order(l.pre).map(o => `<button class="opt" data-o="${o}">${inl(l.pre.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`,
   xem: l => `${C[l.id] ? '<h2>Xem Minh và chị Thảo xử lý tình huống này</h2><div id="clip"></div>' : ''}${vids(l)}`,
-  hieu: l => toc + md(l.hieu, l.id),
+  hieu: l => toc + md(l.hieu, l.id) + `<h2>Bài học xương máu có thật</h2><p class="mute">Chuyện đã xảy ra với những đội ngũ rất giỏi, kể lại theo báo cáo hoặc nguồn được dẫn. Bạn có thể <a href="#xuong-mau">xem tất cả các vụ</a>.</p>${mau(l.xm)}`,
   lam: l => `<h2>Thực hành</h2><p class="mute">Bạn làm lần lượt từng việc và đánh dấu khi xong. Khi gặp lỗi, hãy ghi lại thông báo lỗi và cách bạn đã sửa, vì đó là phần bạn có thể kể khi phỏng vấn.</p>${Lab.box(l.id)}${Lab.box(l.id) ? '<h2>Làm trên máy của bạn</h2><p class="mute">Phần này dành cho lúc bạn muốn dựng hệ thống thật trên máy mình.</p>' : ''}${md(l.lam, l.id)}`,
   nho: l => `<h2>Viết ra ba điều bạn còn nhớ từ bài này</h2><p class="mute">Bạn cố nhớ lại mà không mở bài ra xem. Lúc đầu sẽ thấy khó, nhưng chính việc cố nhớ này giúp kiến thức ở lại lâu hơn so với đọc lại.</p><label for="viet">Ba điều còn nhớ</label><textarea id="viet" placeholder="Viết bằng lời của bạn, không cần đúng từng chữ như trong bài"></textarea>
-    <h2>Trả lời vài câu hỏi</h2><p class="mute">Câu nào bạn trả lời sai sẽ xuất hiện lại trong phần Ôn thẻ ngay hôm nay, còn câu đúng thì tới ngày mai.</p>${l.quiz.map((q, n) => `<div class="q" data-q="${n}"><p>${inl(q.q)}</p>${order(q).map(o => `<button class="opt" data-o="${o}">${inl(q.o[o])}</button>`).join('')}<div aria-live="polite"></div></div>`).join('')}`,
+    <h2>Trả lời vài câu hỏi</h2><p class="mute">Câu nào bạn trả lời sai sẽ xuất hiện lại trong phần Ôn thẻ ngay hôm nay, còn câu đúng thì tới ngày mai.</p>${hoi(l, 0, l.nq)}`,
   sau: l => `<p class="mute">Phần này dài khoảng ${l.deep} phút và không bắt buộc ở lần học đầu. Bạn nên quay lại đây sau khi đã làm xong lab, hoặc khi chuẩn bị phỏng vấn.</p>${toc}${md(l.sau, l.id)}`,
-  pv: l => `<h2>Câu hỏi phỏng vấn về bài này</h2><p class="mute">Bạn nói thành tiếng câu trả lời của mình trước rồi mới mở câu trả lời mẫu. Câu mẫu dùng để kiểm tra xem bạn còn thiếu ý nào, nên bạn không cần học thuộc nó.</p>${l.iq.map(q => `<details><summary>${inl(q.q)}</summary><p>${inl(q.a)}</p></details>`).join('')}<p><a class="btn" href="#phong-van">Tập trả lời và ghi lại</a></p>`
+  cs: l => `<p class="mute">Phần này dài khoảng ${l.csm} phút và dành cho lúc bạn đã làm xong lab. Nó giải thích cơ chế phía sau những gì bạn vừa dùng, để trả lời được khi người phỏng vấn hỏi tiếp "vì sao" lần thứ hai và thứ ba. Mỗi lần bạn đọc một hai mục là đủ.</p>${toc}${md(l.cs, l.id)}<h2>Câu hỏi cho phần Chuyên sâu</h2><p class="mute">Những câu này khó hơn phần Nhớ lại. Câu sai sẽ vào phần Ôn thẻ của hôm nay.</p>${hoi(l, l.nq, l.nd)}`,
+  pv: l => `<h2>Câu hỏi phỏng vấn về bài này</h2><p class="mute">Bạn nói thành tiếng câu trả lời của mình trước rồi mới mở câu trả lời mẫu. Câu mẫu dùng để kiểm tra xem bạn còn thiếu ý nào, nên bạn không cần học thuộc nó.</p>${cauPv(l.iq.slice(0, l.np))}<h2>Khi người phỏng vấn hỏi sâu hơn</h2><p class="mute">Các câu này dựa vào phần <a href="#${l.id}/cs">Chuyên sâu</a>.</p>${cauPv(l.iq.slice(l.np))}<p><a class="btn" href="#phong-van">Tập trả lời và ghi lại</a></p>`
 };
 function lesson(l, at) {
-  const i = L.indexOf(l), nx = L[i + 1], k = STEPS.findIndex(s => s[0] === at), todo = STEPS.findIndex(([s]) => !stepDone(l, s)), cur = k >= 0 ? k : get('done:' + l.id) ? 0 : Math.max(todo, 0), key = STEPS[cur][0], nk = STEPS[cur + 1];
+  const i = L.indexOf(l), nx = L[i + 1], k = STEPS.findIndex(s => s[0] === at), dang = STEPS.slice(1).some(([s]) => stepDone(l, s)), /* ai đang học dở thì không bị kéo về phần Nền tảng */ todo = STEPS.findIndex(([s]) => !stepDone(l, s) && !(dang && s === 'nen')), cur = k >= 0 ? k : get('done:' + l.id) ? 0 : Math.max(todo, 0), key = STEPS[cur][0], nk = STEPS[cur + 1];
   const head = () => STEPS.map(([s, t], n) => `<a href="#${l.id}/${s}" class="${stepDone(l, s) ? 'v' : ''}" ${n === cur ? 'aria-current="step"' : ''}>${t}</a>`).join('');
-  V.innerHTML = `<header class="lh"><div class="w g"><div><p><a href="#home">Lộ trình</a>, chặng ${l.stage}: ${STAGES[l.stage - 1][0]}</p><h1>${esc(l.name)}<small>${esc(l.sub)}</small></h1>${cur ? '' : `<p>${inl(l.lead)}</p>`}</div>${HINH.nha(l.stage - 1, lit(l.stage - 1))}</div></header>
+  V.innerHTML = `<header class="lh"><div class="w g"><div><p><a href="#home">Lộ trình</a>, chặng ${l.stage}: ${STAGES[l.stage - 1][0]}</p><h1>${esc(l.name)}<small>${esc(l.sub)}</small></h1>${cur > 1 ? '' : `<p>${inl(l.lead)}</p>`}</div>${HINH.nha(l.stage - 1, lit(l.stage - 1))}</div></header>
   <nav class="steps" aria-label="Các bước của bài"><div class="w scroll">${head()}</div></nav><article class="w art">${PART[key](l)}
   <div class="toi">${nk ? `<a class="btn go" id="tiep" href="#${l.id}/${nk[0]}">Tiếp: ${nk[1]}</a>` : nx ? `<a class="btn go" id="tiep" href="#${nx.id}">Bài sau: ${esc(nx.name)}</a>` : '<a class="btn go" id="tiep" href="#phong-van">Tập phỏng vấn</a>'}<button id="done"></button></div></article>`;
   const bar = $('.steps .w'), tick = () => { bar.innerHTML = head(); }, on = $('.steps [aria-current]'); bar.scrollLeft = on.offsetLeft - 60;
-  $('#tiep').onclick = () => { if (['hieu', 'sau', 'pv'].includes(key) && !get(`${key}:${l.id}`)) set(`${key}:${l.id}`, 1); };
+  $('#tiep').onclick = () => { if (['nen', 'hieu', 'sau', 'cs', 'pv'].includes(key) && !get(`${key}:${l.id}`)) set(`${key}:${l.id}`, 1); };
+  if ($('#thu')) $('#thu').onclick = () => $('#tu-thu').scrollIntoView();
   if ($('#clip')) Clip.mount($('#clip'), l.id, C[l.id], () => { set('clip:' + l.id, 1); tick(); });
-  if ($('#toc')) { const hs = $$('.art > h2'); $('#toc div').innerHTML = hs.map((h, n) => `<button class="jump" data-h="${n}">${h.innerHTML}</button>`).join(''); $('#toc').onclick = e => { const b = e.target.closest('[data-h]'); if (b) hs[b.dataset.h].scrollIntoView(); }; }
+  mucLuc();
   $$('[data-yt]').forEach(b => b.onclick = () => { const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1`; f.title = 'Video YouTube'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; Clip.stop(); b.closest('.vid').append(f); b.remove(); });
-  const lab = () => { $('#done').textContent = get('done:' + l.id) ? 'Đã học xong (bấm để bỏ đánh dấu)' : 'Đánh dấu đã học xong'; $('#done').hidden = cur < 4 && !get('done:' + l.id); const s = $('.lh svg'); if (s) s.outerHTML = HINH.nha(l.stage - 1, lit(l.stage - 1)); };
+  const lab = () => { $('#done').textContent = get('done:' + l.id) ? 'Đã học xong (bấm để bỏ đánh dấu)' : 'Đánh dấu đã học xong'; $('#done').hidden = cur < 5 && !get('done:' + l.id); const s = $('.lh svg'); if (s) s.outerHTML = HINH.nha(l.stage - 1, lit(l.stage - 1)); };
   lab(); document.addEventListener('tiendo', () => $('#done') && location.hash.slice(1).split('/')[0] === l.id && (lab(), tick())); $('#done').onclick = () => { set('done:' + l.id, get('done:' + l.id) ? 0 : 1); lab(); };
   $('.art').addEventListener('change', e => { if (e.target.dataset?.k) setTimeout(tick); });
   const pick = (box, q, o) => { const ok = o === q.a; box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('y'); else if (+x.dataset.o === o) x.classList.add('n'); }); box.lastElementChild.innerHTML = `<p><b>${ok ? 'Đúng rồi.' : 'Chưa phải.'}</b> ${inl(q.e)}</p>`; return ok; };
@@ -150,18 +161,19 @@ function lesson(l, at) {
   if (pr) { const old = get('doan:' + l.id); if (old) pick(pr, l.pre, old - 1); pr.onclick = e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; pick(pr, l.pre, +b.dataset.o); set('doan:' + l.id, +b.dataset.o + 1); tick(); }; }
   $$('[data-q]').forEach(box => box.onclick = e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; const q = l.quiz[box.dataset.q], ok = pick(box, q, +b.dataset.o), ck = 'card:' + hashId(q.q), c = get(ck);
     if (!ok) set(ck, {b: 0, d: Date.now()}); else if (!c) set(ck, {b: 1, d: Date.now() + DAY * .75});
-    if (!$('[data-q] .opt:not(:disabled)') && !get('nho:' + l.id)) { set('nho:' + l.id, 1); tick(); } });
+    if (key === 'nho' && !$('[data-q] .opt:not(:disabled)') && !get('nho:' + l.id)) { set('nho:' + l.id, 1); tick(); }
+    if (key === 'nen' && !$('[data-q] .opt:not(:disabled)')) { const sai = $$('[data-q] .opt.n').length; $('#xongnen').innerHTML = sai ? `<b>Bạn sai ${sai} câu.</b> Hãy đọc lại mục tương ứng ở trên, rồi sang bước tiếp theo khi thấy đã rõ.` : '<b>Bạn đã có đủ nền để học bài này.</b> Hãy sang bước tiếp theo.'; if (!sai && !get('nen:' + l.id)) { set('nen:' + l.id, 1); tick(); } } });
   const vt = $('#viet'); if (vt) { const dk = 'viet:' + l.id; vt.value = get(dk) || ''; vt.onblur = () => { if (vt.value !== (get(dk) || '')) set(dk, vt.value); }; }
 }
 
 /* ---------- Thẻ nhớ ---------- */
 const GAP = [0, 1, 3, 7, 14, 30];
 const hashId = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
-const cards = () => L.flatMap(l => [...l.iq.map(q => ({q: q.q, a: q.a, l})), ...l.quiz.map(q => ({q: q.q, a: q.o[q.a] + (/[.?!]$/.test(q.o[q.a]) ? ' ' : '. ') + q.e, l}))]).map(c => ({...c, k: 'card:' + hashId(c.q)}));
+const cards = () => L.flatMap(l => [...l.iq.map((q, n) => ({q: q.q, a: q.a, l, s: n >= l.np ? 'cs:' : 'done:'})), ...l.quiz.map((q, n) => ({q: q.q, a: q.o[q.a] + (/[.?!]$/.test(q.o[q.a]) ? ' ' : '. ') + q.e, l, s: n >= l.nd ? 'nen:' : n >= l.nq ? 'cs:' : 'done:'}))]).map(c => ({...c, k: 'card:' + hashId(c.q)}));
 let allCards = false, lastId = '';
-// thẻ của bài đã học, cộng những câu đã từng trả lời
+// thẻ của bài đã học, cộng những câu đã từng trả lời; thẻ của phần Nền tảng và Chuyên sâu chờ tới khi đọc xong phần đó
 function dueCards() {
-  const due = cards().filter(c => (allCards || get('done:' + c.l.id) || get(c.k)) && !(get(c.k)?.d > Date.now())).sort((a, b) => (get(a.k)?.d || 0) - (get(b.k)?.d || 0));
+  const due = cards().filter(c => (allCards || get(c.s + c.l.id) || get(c.k)) && !(get(c.k)?.d > Date.now())).sort((a, b) => (get(a.k)?.d || 0) - (get(b.k)?.d || 0));
   return due;
 }
 function review() {
@@ -182,7 +194,7 @@ function review() {
 function exam(at) {
   const n = Math.min(Math.max(Math.trunc(+at) || 1, 1), STAGES.length), mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   // mỗi vòng lấy một câu của từng bài, nên bài nào cũng có mặt và hai câu liền nhau thường khác bài
-  const piles = mix(ofStage(n - 1).map(l => mix(l.quiz.map(q => ({q, l}))))), qs = [];
+  const piles = mix(ofStage(n - 1).map(l => mix(l.quiz.slice(0, get('cs:' + l.id) ? l.nd : l.nq).map(q => ({q, l}))))), qs = [];
   while (qs.length < KT && piles.some(p => p.length)) for (const p of piles) if (p.length && qs.length < KT) qs.push(p.pop());
   const old = get('kt:' + n);
   V.innerHTML = `<div class="w art"><h1>Kiểm tra cuối chặng ${n}: ${STAGES[n - 1][0]}</h1><p>Bài này gồm ${qs.length} câu lấy ngẫu nhiên từ các bài trong chặng và trộn lẫn với nhau. Bạn trả lời hết rồi mới xem kết quả, và khi làm lại, bộ câu hỏi cùng thứ tự có thể khác đi.${old === undefined ? '' : ` Lần gần nhất bạn đúng ${old}/${KT} câu.`}</p>
@@ -222,12 +234,12 @@ const TRUONG = [
   ['DigitalOcean', 'Lệnh nào xuất hiện trong bài cũng có phần giải thích các tham số đi kèm.', 'Hướng dẫn viết bài kỹ thuật của họ yêu cầu giải thích từng lệnh và tránh những từ như "đơn giản" hay "dễ", vì chúng dễ khiến người đang gặp lỗi thấy nản.', 'https://www.digitalocean.com/community/tutorials/digitalocean-s-technical-writing-guidelines']
 ];
 function howto() {
-  V.innerHTML = `<div class="w art"><h1>Khóa học này được thiết kế như thế nào</h1><p class="lead">Mỗi bài đi qua bảy bước theo một thứ tự cố định. Thứ tự đó dựa trên các nghiên cứu về trí nhớ và học tập, cùng với cách dạy của một số nơi đào tạo có tiếng trong nghề.</p><h2>Dựa trên nghiên cứu</h2>
+  V.innerHTML = `<div class="w art"><h1>Khóa học này được thiết kế như thế nào</h1><p class="lead">Mỗi bài đi qua chín bước theo một thứ tự cố định. Bước đầu là phần Nền tảng cho người mới, và bạn bỏ qua được nếu đã biết. Thứ tự đó dựa trên các nghiên cứu về trí nhớ và học tập, cùng với cách dạy của một số nơi đào tạo có tiếng trong nghề.</p><h2>Dựa trên nghiên cứu</h2>
   <ul class="ev">${HOC.map(h => `<li><div><b>${h[0]}</b><p style="margin:6px 0 0">${h[1]}</p></div><div>${h[2]} <a href="${h[3]}" target="_blank" rel="noopener">Xem nguồn</a></div></li>`).join('')}</ul>
   <p class="mute">g là độ lớn hiệu quả: khoảng 0,2 là nhỏ, 0,5 là trung bình, 0,8 là lớn. Các con số này lấy từ nghiên cứu gốc, còn hiệu quả của riêng trang web này thì chưa được đo.</p>
   <h2>Học từ những nơi dạy nghề có tiếng</h2><p>Phần này là kinh nghiệm giảng dạy được các nơi đó công bố. Chúng đáng tham khảo, nhưng không phải kết quả thí nghiệm như phần trên.</p>
   <ul class="ev">${TRUONG.map(h => `<li><div><b>${h[0]}</b><p style="margin:6px 0 0">${h[1]}</p></div><div>${h[2]} <a href="${h[3]}" target="_blank" rel="noopener">Xem nguồn</a></div></li>`).join('')}</ul>
-  <h2>Gợi ý cho một buổi học</h2><ol><li>Bạn ôn các thẻ đến hạn trước, vì phần này ngắn và nên làm khi còn tỉnh táo.</li><li>Sau đó học một bài mới theo thứ tự đoán, xem clip, đọc rồi làm lab. Nếu phải dừng giữa chừng, lần sau trang sẽ mở lại đúng bước bạn còn thiếu.</li><li>Khi làm xong lab, bạn viết ra ba điều còn nhớ và trả lời các câu hỏi cuối bài.</li><li>Phần Đào sâu nên để cho lần học lại, và khi xong cả chặng thì bạn làm bài kiểm tra cuối chặng.</li></ol>
+  <h2>Gợi ý cho một buổi học</h2><ol><li>Bạn ôn các thẻ đến hạn trước, vì phần này ngắn và nên làm khi còn tỉnh táo.</li><li>Sau đó học một bài mới theo thứ tự đọc phần nền tảng, đoán, xem clip, đọc phần Hiểu rồi làm lab. Nếu phải dừng giữa chừng, lần sau trang sẽ mở lại đúng bước bạn còn thiếu.</li><li>Khi làm xong lab, bạn viết ra ba điều còn nhớ và trả lời các câu hỏi cuối bài.</li><li>Trong lúc đọc, bạn dừng lại ở các khung màu xanh. Mỗi khung trả lời vì sao người ta thiết kế như vậy, và đó thường là câu hỏi tiếp theo của người phỏng vấn. Cuối phần Hiểu có những sự cố đã xảy ra thật để bạn mang đi kể.</li><li>Phần Đào sâu và Chuyên sâu nên để cho lần học lại, và khi xong cả chặng thì bạn làm bài kiểm tra cuối chặng.</li></ol>
   <h2>Về giọng đọc</h2><p>Giọng của Minh và chị Thảo là giọng tổng hợp, tạo bằng <a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">VieNeu-TTS</a>, một mô hình tiếng Việt mã nguồn mở. Một số thuật ngữ tiếng Anh có thể được đọc chưa chuẩn, khi đó bạn xem lời thoại đầy đủ ở ngay dưới clip.</p>
   <p><a class="btn go" href="#home">Về lộ trình</a></p></div>`;
 }
@@ -258,7 +270,7 @@ function subnet() {
 let inc = 0;
 function incident() {
   const I = INCIDENTS[inc]; let used = 0, harm = 0;
-  V.innerHTML = `<div class="w art"><h1>Xử lý sự cố</h1><p>Bạn đang trực thay Minh và nhận được một báo cáo sự cố. Hãy chọn những lệnh cần chạy để thu thập bằng chứng, rồi kết luận nguyên nhân. Trong danh sách có cả những thao tác khiến sự cố nặng hơn, nên bạn cân nhắc trước khi bấm.</p>
+  V.innerHTML = `<div class="w art"><h1>Xử lý sự cố</h1><p>Bạn đang trực thay Minh và nhận được một báo cáo sự cố. Hãy chọn những lệnh cần chạy để thu thập bằng chứng, rồi kết luận nguyên nhân. Trong danh sách có cả những thao tác khiến sự cố nặng hơn, nên bạn cân nhắc trước khi bấm.</p><p>Muốn đọc về những sự cố đã xảy ra ở Cloudflare, GitHub, AWS và nhiều nơi khác, bạn mở trang <a href="#xuong-mau">Bài học xương máu có thật</a>.</p>
   <label for="pick">Tình huống</label><select id="pick">${INCIDENTS.map((x, i) => `<option value="${i}" ${i === inc ? 'selected' : ''}>${esc(x.t)}${get('inc:' + x.id) ? ' (đã giải)' : ''}</option>`).join('')}</select>
   <div class="card"><h2 style="margin-top:0">${esc(I.t)}</h2><p>${esc(I.s)}</p><h3>Điều tra</h3>${I.acts.map((a, i) => `<button class="opt" data-a="${i}" aria-expanded="false"><code>${esc(a[0])}</code></button><div id="o${i}" hidden><pre>${esc(a[1])}</pre></div>`).join('')}
   <h3>Nguyên nhân là gì?</h3><div id="con">${I.opts.map((o, i) => `<button class="opt" data-c="${i}">${esc(o)}</button>`).join('')}</div><div id="res" aria-live="polite"></div></div></div>`;
@@ -298,7 +310,14 @@ function interview() {
 }
 
 /* ---------- Điều hướng ---------- */
-const VIEWS = {home, lab: Lab.page, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
+const suThat = () => { V.innerHTML = `<div class="w art"><h1>Bài học xương máu có thật</h1><p>Đây là những sự cố đã xảy ra, kể lại theo báo cáo của chính nơi gặp nạn hoặc nguồn được dẫn ở từng chuyện. Bạn nên chọn hai ba chuyện để kể lại bằng lời của mình, vì khi phỏng vấn, một ví dụ có thật giúp câu trả lời đáng tin hơn nhiều so với định nghĩa.</p>${toc}${L.map(l => `<h2>${esc(l.name)}</h2>${mau(l.xm)}<p><a href="#${l.id}/hieu">Học bài ${esc(l.name)}</a></p>`).join('')}</div>`; mucLuc(); };
+const batDau = () => { V.innerHTML = `<div class="w art"><h1>Bắt đầu từ số 0</h1>${toc}${md(batdau, 'bat-dau')}<div class="toi"><a class="btn go" href="#lab/nen-dong-lenh">Gõ những lệnh đầu tiên</a><a class="btn" href="#linux/nen">Vào bài Linux</a></div></div>`; mucLuc(); };
+const khongDau = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const tuDien = () => { const a = L.flatMap(l => l.tu.map(([t, n]) => [t, n, l])).sort((x, y) => x[0].localeCompare(y[0], 'vi'));
+  V.innerHTML = `<div class="w art"><h1>Từ điển thuật ngữ</h1><p>${a.length} từ hay gặp, mỗi từ có một câu giải thích và đường dẫn về bài nói kỹ hơn.</p><label for="tim">Tìm một từ</label><input id="tim" type="search" autocomplete="off" placeholder="Ví dụ: container, cổng, cache"><p class="mute" id="thay" aria-live="polite"></p><div id="ds"></div></div>`;
+  const ve = () => { const q = khongDau($('#tim').value.trim()), r = a.filter(x => khongDau(x[0] + ' ' + x[1]).includes(q)).sort((x, y) => q ? khongDau(y[0]).includes(q) - khongDau(x[0]).includes(q) : 0); $('#ds').innerHTML = tuVung(r); $('#thay').textContent = q ? r.length ? `Tìm thấy ${r.length} từ.` : 'Chưa có từ này. Bạn thử một cách viết khác, hoặc tên tiếng Anh của nó.' : ''; };
+  $('#tim').oninput = ve; ve(); };
+const VIEWS = {home, 'bat-dau': batDau, 'tu-dien': tuDien, 'xuong-mau': suThat, lab: Lab.page, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
 function route() {
   Clip.stop(); Lab.stop(); const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
   l ? lesson(l, at) : (VIEWS[h] || home)(at);
@@ -333,6 +352,6 @@ async function cloud() {
   } catch {}
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=5'), load('clips.json?v=5').catch(() => ({}))]).then(async ([d, c]) => { L = d; C = c; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
+Promise.all([load('lessons.json?v=7'), load('clips.json?v=7').catch(() => ({})), load('bat-dau.json?v=7').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
   .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }

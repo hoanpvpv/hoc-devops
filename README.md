@@ -1,10 +1,10 @@
 # Học DevOps theo CV
-Khóa học tiếng Việt gồm 22 bài, mỗi bài bắt đầu từ một tình huống cụ thể, có clip hội thoại, lab, trắc nghiệm và câu hỏi phỏng vấn. Ngoài ra còn có thẻ nhớ ôn giãn cách, bài kiểm tra cuối mỗi chặng và phần tập xử lý sự cố.
+Khóa học tiếng Việt gồm 22 bài. Mỗi bài mở đầu bằng phần nền tảng cho người mới hoàn toàn, sau đó đi vào một tình huống cụ thể, có clip hội thoại, lab, trắc nghiệm và câu hỏi phỏng vấn. Mỗi mục kiến thức đều giải thích vì sao người ta thiết kế như vậy, và mỗi bài kể một hai sự cố có thật kèm nguồn. Ngoài ra còn có từ điển thuật ngữ, thẻ nhớ ôn giãn cách, bài kiểm tra cuối mỗi chặng và phần tập xử lý sự cố.
 
 Xem tại https://hoanpvpv.github.io/hoc-devops/
 
 ## Lab chạy trong trình duyệt
-- 35 lab mở một máy Debian 12 thật bằng [v86](https://github.com/copy/v86), có sẵn Nginx, PostgreSQL, Docker, Keepalived, FRR, Ansible, Prometheus và Alertmanager. Máy chạy hoàn toàn trong tab, không có máy chủ nào phía sau.
+- 50 lab mở một máy Debian 12 thật bằng [v86](https://github.com/copy/v86), có sẵn Nginx, PostgreSQL, Docker, Keepalived, FRR, Ansible, Prometheus và Alertmanager. Máy chạy hoàn toàn trong tab, không có máy chủ nào phía sau.
 - 6 lab về AWS, Kubernetes, Cisco và Windows là mô phỏng, viết trong `lab/may.js` và `lab/gia-lap.js`.
 - `may/` chứa ảnh máy đã đóng gói: `may.json` là danh mục, các file `.bin` là trạng thái RAM chia thành phần 24 MB, `f/` là các file trên đĩa và chỉ được tải khi máy cần đọc.
 
