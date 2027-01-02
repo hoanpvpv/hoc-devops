@@ -7,7 +7,7 @@ const KHO = ['Làm quen', 'Dễ', 'Vừa', 'Khó'], TRANG = 'https://hoanpvpv.gi
 const chayDuoc = () => !COI_MAY.test(location.hostname) && location.protocol !== 'about:' && location.origin !== 'null';
 const that = l => l.may !== 'gia', xong = l => !!H.get('tl:' + l.id);
 
-async function init(h) { H = h; const r = await fetch('lab/that.json?v=8').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
+async function init(h) { H = h; const r = await fetch('lab/that.json?v=9').then(r => r.json()).catch(() => []); THAT = r; GIA = typeof LABS === 'undefined' ? [] : LABS.map(l => ({may: 'gia', ...l})); const tt = H.L().map(l => l.id); ALL = [...THAT, ...GIA].sort((a, b) => tt.indexOf(a.bai) - tt.indexOf(b.bai) || a.kho - b.kho); }
 const cua = id => ALL.filter(l => l.bai === id);
 const dem = () => [ALL.filter(xong).length, ALL.length];
 
