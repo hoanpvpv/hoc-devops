@@ -1,15 +1,22 @@
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const V = $('#v'), KEY = 'cv-devops-v1', DAY = 864e5;
+const V = $('#v'), KEY = 'cv-devops-v1', DAY = 864e5, TEN = document.title;
 let L = [], C = {}, S = {}, batdau = '', sample = null, pushDb = () => {};
 
 /* ---------- Tiến độ: mỗi khóa giữ [giá trị, thời điểm], bản mới hơn thắng ---------- */
-try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+// dữ liệu đọc từ ngoài vào có thể hỏng, nên chỉ giữ những mục đúng dạng
+const sach = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => Array.isArray(v) && Number.isFinite(v[1]))) : {};
+const docLocal = t => { try { return sach(JSON.parse(t === undefined ? localStorage.getItem(KEY) : t)); } catch { return {}; } };
 const get = k => S[k]?.[0];
-const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const set = (k, v) => { S[k] = [v, Date.now()]; saveLocal(); pushDb(); };
+// một tab khác có thể vừa lưu thêm, nên gộp với bản đang có rồi mới ghi
+const saveLocal = () => { merge(docLocal()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { say('Trình duyệt này không lưu được tiến độ, có thể vì đang ở chế độ ẩn danh hoặc đã hết chỗ. Bạn sao chép mã tiến độ ở bên dưới trước khi đóng trang.'); } };
+const set = (k, v) => { S[k] = [v, Math.max(Date.now(), (S[k]?.[1] || 0) + 1)]; saveLocal(); pushDb(); };
 const merge = other => { let ch = false; for (const k in other) if (!S[k] || other[k][1] > S[k][1]) { S[k] = other[k]; ch = true; } return ch; };
+S = docLocal();
+let capNhat = null; // bài đang mở tự vẽ lại thanh bước khi tiến độ đổi từ nơi khác
+const veLai = () => { if (['', '#home'].includes(location.hash)) { if (!/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) home(); } else { $$('[data-k]').forEach(x => { x.checked = !!get(x.dataset.k); }); capNhat?.(); } };
+addEventListener('storage', e => { if (e.key === KEY && e.newValue && merge(docLocal(e.newValue)) && L.length) veLai(); });
 
 const EMBED = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname); // trên claude.ai không nhúng được YouTube
 
@@ -154,7 +161,7 @@ function lesson(l, at) {
   mucLuc();
   $$('[data-yt]').forEach(b => b.onclick = () => { const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1`; f.title = 'Video YouTube'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; Clip.stop(); b.closest('.vid').append(f); b.remove(); });
   const lab = () => { $('#done').textContent = get('done:' + l.id) ? 'Đã học xong (bấm để bỏ đánh dấu)' : 'Đánh dấu đã học xong'; $('#done').hidden = cur < 5 && !get('done:' + l.id); const s = $('.lh svg'); if (s) s.outerHTML = HINH.nha(l.stage - 1, lit(l.stage - 1)); };
-  lab(); document.addEventListener('tiendo', () => $('#done') && location.hash.slice(1).split('/')[0] === l.id && (lab(), tick())); $('#done').onclick = () => { set('done:' + l.id, get('done:' + l.id) ? 0 : 1); lab(); };
+  lab(); capNhat = () => { lab(); tick(); }; $('#done').onclick = () => { set('done:' + l.id, get('done:' + l.id) ? 0 : 1); lab(); };
   $('.art').addEventListener('change', e => { if (e.target.dataset?.k) setTimeout(tick); });
   const pick = (box, q, o) => { const ok = o === q.a; box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('y'); else if (+x.dataset.o === o) x.classList.add('n'); }); box.lastElementChild.innerHTML = `<p><b>${ok ? 'Đúng rồi.' : 'Chưa phải.'}</b> ${inl(q.e)}</p>`; return ok; };
   const pr = $('[data-pre]');
@@ -313,17 +320,22 @@ function interview() {
 const suThat = () => { V.innerHTML = `<div class="w art"><h1>Bài học xương máu có thật</h1><p>Đây là những sự cố đã xảy ra, kể lại theo báo cáo của chính nơi gặp nạn hoặc nguồn được dẫn ở từng chuyện. Bạn nên chọn hai ba chuyện để kể lại bằng lời của mình, vì khi phỏng vấn, một ví dụ có thật giúp câu trả lời đáng tin hơn nhiều so với định nghĩa.</p>${toc}${L.map(l => `<h2>${esc(l.name)}</h2>${mau(l.xm)}<p><a href="#${l.id}/hieu">Học bài ${esc(l.name)}</a></p>`).join('')}</div>`; mucLuc(); };
 const batDau = () => { V.innerHTML = `<div class="w art"><h1>Bắt đầu từ số 0</h1>${toc}${md(batdau, 'bat-dau')}<div class="toi"><a class="btn go" href="#lab/nen-dong-lenh">Gõ những lệnh đầu tiên</a><a class="btn" href="#linux/nen">Vào bài Linux</a></div></div>`; mucLuc(); };
 const khongDau = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-const tuDien = () => { const a = L.flatMap(l => l.tu.map(([t, n]) => [t, n, l])).sort((x, y) => x[0].localeCompare(y[0], 'vi'));
+const tuDien = () => { const thay = new Set(), a = L.flatMap(l => l.tu.map(([t, n]) => [t, n, l])).filter(([t]) => !thay.has(t.toLowerCase()) && thay.add(t.toLowerCase())) /* từ nhắc lại ở bài sau thì lấy lời giải thích của bài đầu */.sort((x, y) => x[0].localeCompare(y[0], 'vi'));
   V.innerHTML = `<div class="w art"><h1>Từ điển thuật ngữ</h1><p>${a.length} từ hay gặp, mỗi từ có một câu giải thích và đường dẫn về bài nói kỹ hơn.</p><label for="tim">Tìm một từ</label><input id="tim" type="search" autocomplete="off" placeholder="Ví dụ: container, cổng, cache"><p class="mute" id="thay" aria-live="polite"></p><div id="ds"></div></div>`;
   const ve = () => { const q = khongDau($('#tim').value.trim()), r = a.filter(x => khongDau(x[0] + ' ' + x[1]).includes(q)).sort((x, y) => q ? khongDau(y[0]).includes(q) - khongDau(x[0]).includes(q) : 0); $('#ds').innerHTML = tuVung(r); $('#thay').textContent = q ? r.length ? `Tìm thấy ${r.length} từ.` : 'Chưa có từ này. Bạn thử một cách viết khác, hoặc tên tiếng Anh của nó.' : ''; };
   $('#tim').oninput = ve; ve(); };
 const VIEWS = {home, 'bat-dau': batDau, 'tu-dien': tuDien, 'xuong-mau': suThat, lab: Lab.page, 'on-tap': review, 'su-co': incident, 'luyen-subnet': subnet, 'phong-van': interview, 'cach-hoc': howto, 'kiem-tra': exam};
+// bấm Quay lại thì về đúng chỗ đang đọc, còn mở trang mới thì bắt đầu từ đầu trang
+const cuon = {}; let muc = 0; try { history.scrollRestoration = 'manual'; } catch {}
+addEventListener('scroll', () => { cuon[muc] = scrollY; }, {passive: true});
 function route() {
-  Clip.stop(); Lab.stop(); const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
-  l ? lesson(l, at) : (VIEWS[h] || home)(at);
-  const cur = VIEWS[h] && h !== 'kiem-tra' ? h : 'home';
+  Clip.stop(); Lab.stop(); capNhat = null; const [h, at] = (location.hash.slice(1) || 'home').split('/'), l = L.find(x => x.id === h);
+  const co = Object.hasOwn(VIEWS, h); l ? lesson(l, at) : (co ? VIEWS[h] : home)(at);
+  document.title = (l ? `${l.name}: ${$('.steps [aria-current]').textContent} | ` : co && h !== 'home' ? $('#v h1').textContent + ' | ' : '') + TEN;
+  const cur = co && h !== 'kiem-tra' ? h : 'home';
   $$('.top a').forEach(a => a.hash === '#' + cur ? (a.setAttribute('aria-current', 'page'), a.parentElement.scrollLeft = a.offsetLeft - 60) : a.removeAttribute('aria-current'));
-  scrollTo(0, 0);
+  const cu = history.state?.muc; muc = cu || Date.now() + Math.random(); if (!cu) try { history.replaceState({muc}, ''); } catch {}
+  scrollTo(0, cu && cuon[muc] || 0);
 }
 addEventListener('hashchange', route);
 document.addEventListener('change', e => { if (e.target.dataset?.k) set(e.target.dataset.k, e.target.checked ? 1 : 0); });
@@ -344,14 +356,14 @@ async function cloud() {
       try { await doc.set({json: JSON.stringify(S)}); say('Tiến độ đã lưu vào tài khoản, mở máy khác vẫn thấy.'); } catch { say('Chưa lưu được lên tài khoản. Tiến độ vẫn còn trong trình duyệt này.'); }
       busy = false; if (dirty) pushDb(); };
     pushDb = () => { clearTimeout(tm); tm = setTimeout(write, 1500); };
-    doc.onSnapshot(s => { let remote = {}; try { remote = s.exists ? JSON.parse(s.data().json) : {}; } catch {}
-      const ch = merge(remote); if (ch) { saveLocal(); if (['', '#home'].includes(location.hash)) home(); else { $$('[data-k]').forEach(x => { x.checked = !!get(x.dataset.k); }); document.dispatchEvent(new Event('tiendo')); } }
+    doc.onSnapshot(s => { let remote = {}; try { remote = s.exists ? sach(JSON.parse(s.data().json)) : {}; } catch {}
+      const ch = merge(remote); if (ch) { saveLocal(); veLai(); }
       if (s.metadata?.fromCache) return;
       const first = !ready; ready = true; if (s.exists) say('Tiến độ đã lưu vào tài khoản, mở máy khác vẫn thấy.');
       if (first && (dirty || Object.keys(S).some(k => !remote[k] || S[k][1] > remote[k][1]))) pushDb(); }, () => say('Chưa đồng bộ được. Tiến độ vẫn còn trong trình duyệt này.'));
   } catch {}
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([load('lessons.json?v=7'), load('clips.json?v=7').catch(() => ({})), load('bat-dau.json?v=7').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
+Promise.all([load('lessons.json?v=8'), load('clips.json?v=8').catch(() => ({})), load('bat-dau.json?v=8').catch(() => '')]).then(async ([d, c, b]) => { L = d; C = c; batdau = b; await Lab.init({L: () => L, V, STAGES, esc, inl, md, pre, get, set}); route(); cloud(); })
   .catch(() => { V.innerHTML = '<div class="w art"><h1>Chưa tải được bài học</h1><p>Kiểm tra kết nối rồi tải lại trang.</p></div>'; });
 }

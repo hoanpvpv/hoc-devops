@@ -25,7 +25,7 @@ const Clip = (() => {
     <details><summary>Đọc lời thoại thay vì nghe</summary><div>${c.s.map(s => `<p><button type="button" class="jump" data-at="${s.c[0].at}">${mmss(s.c[0].at)} ${esc(s.t)}</button><br>${s.c.map(x => `<b>${HINH.ten[x.w]}:</b> ${esc(x.s)}`).join('<br>')}</p>`).join('')}</div></details></section>`;
   function mount(box, id, c, onEnd) {
     stop(); box.innerHTML = html(c); ctl = new AbortController();
-    const q = s => box.querySelector(s), a = audio = new Audio(), url = `clip/${id}.mp3?v=3`, my = ctl;
+    const q = s => box.querySelector(s), a = audio = new Audio(), url = `clip/${id}.mp3?v=4`, my = ctl;
     a.preload = 'none';
     const cues = c.s.flatMap((s, si) => s.c.map((x, k) => ({...x, si, from: k ? s.c[k - 1].n : 0})));
     let cur = -1, want = 0;
